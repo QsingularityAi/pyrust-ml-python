@@ -7,7 +7,7 @@ Apple Silicon with NumPy, native NEON CPU kernels and optional Metal GPU
 acceleration. It needs no Node.js, browser or cloud service. Use standard CPython
 3.11–3.14 on arm64 macOS 12 or newer.
 
-[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.1.3) · [Contributing](CONTRIBUTING.md)
+[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.2.0) · [Contributing](CONTRIBUTING.md)
 
 ## Install in an active Conda environment
 
@@ -17,7 +17,7 @@ The package is distributed via GitHub Releases.
 
 ```sh
 python -c "import platform; print(platform.machine())"
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.3/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.0/install.txt
 python -c "import pyrust_ml; print(pyrust_ml.__version__)"
 ```
 
@@ -25,7 +25,7 @@ In an existing notebook, use the following cell and restart the kernel
 if you already imported an older version.
 
 ```python
-%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.3/install.txt
+%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.0/install.txt
 ```
 
 ## Start a new notebook environment
@@ -33,7 +33,7 @@ if you already imported an older version.
 ```sh
 conda create -n pyrust-ml python=3.13 pip numpy pandas jupyterlab ipykernel -y
 conda activate pyrust-ml
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.3/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.0/install.txt
 python -m ipykernel install --user --name pyrust-ml --display-name "Python (PyRust ML)"
 jupyter lab
 ```
@@ -154,13 +154,38 @@ for very large inputs.
 - This release targets standard CPython on Apple Silicon. Intel, Rosetta,
   Linux, Windows, PyPy and free-threaded Python builds are unsupported.
 
+## PyRust Array in v0.2.0
+
+Compile a fitted pipeline once for repeated inference. The example uses
+the training and test arrays from the quick start.
+
+```python
+import pyrust_array as pa
+from pyrust_ml.pipeline import make_pipeline
+from pyrust_ml import StandardScaler, PCA, LogisticRegression
+
+pipe = make_pipeline(StandardScaler(), PCA(4), LogisticRegression())
+pipe.fit(X[:8000], y[:8000])
+plan = pa.compile(pipe, device="auto")
+labels = plan(X[8000:]).numpy()
+future = plan.submit(X[8000:])
+assert (future.result() == labels).all()
+```
+
+The compiled CPU path works in small tiles. Metal can run the three stages
+in one command with reusable fitted parameters. Both return NumPy results
+on demand. Recompile after refitting. See the [array guide](ARRAY.md) for
+memory ownership, supported operations, precision and device selection.
+The [pipeline measurements](benchmarks/ARRAY.md) separate resident inputs
+from calls that copy data on every invocation.
+
 ## Performance
 
-Version 0.1.3 overlaps input checks with GPU execution for transforms,
+Version 0.2.0 overlaps input checks with GPU execution for transforms,
 linear scoring, tree traversal and KNN storage. PCA, StandardScaler and tall least squares
 can compute the column means on CPU while Metal accumulates cross-products.
 The centered calculation runs when large offsets would make the correction
-unreliable. See the [per-operation changes from v0.1.2](benchmarks/METAL.md).
+unreliable. See the [per-operation changes from v0.1.3](benchmarks/METAL.md).
 
 Metal results from 64 KiB through 8 MiB can use shared storage directly.
 NumPy keeps the buffer alive even when a slice is the only remaining view.

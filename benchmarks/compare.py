@@ -34,7 +34,7 @@ def cases():
                 yield cls, getattr(import_module("sklearn." + group), name)
 
 
-def compare(cls, ref, large):
+def compare(cls, ref, large, profile=None):
     name = cls.__name__
     reg = name.endswith(("Regression", "Regressor")) and name != "LogisticRegression"
     transform = name in ("PCA", "StandardScaler")
@@ -100,6 +100,8 @@ def compare(cls, ref, large):
                     assert routes[key] == [key, key if m else None]
             if trial:
                 times[key].append(((mid - start) / 1e6, (end - mid) / 1e6))
+            if trial == 3 and profile is not None:
+                profile(name, n, key, estimator, x, train, q, transform, times[key])
     row = dict(name=name, n=n, m=m, d=d)
     for key, a in outputs.items():
         b = outputs["sklearn"]

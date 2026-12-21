@@ -4,7 +4,7 @@ from pathlib import Path
 from hashlib import sha256
 
 root = Path(__file__).resolve().parents[1]
-version = "0.1.3"
+version = "0.2.0"
 url = f"https://github.com/QsingularityAi/pyrust-ml-python/releases/download/v{version}"
 lines = [
     "# Standard CPython on Apple Silicon. NumPy is installed by pip when necessary."

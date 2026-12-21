@@ -41,6 +41,8 @@ class LinearRegression(RegressorMixin, Model):
         return self
 
     def predict(self, X):
+        if getattr(type(X), "_pyrust_array", False):
+            return X._stage(self, "predict")
         x = self._input(X, check=False)
         return dispatch(
             self,
@@ -129,6 +131,8 @@ class _LinearClassifier(ClassifierMixin, Model):
         return self
 
     def decision_function(self, X):
+        if getattr(type(X), "_pyrust_array", False):
+            return X._stage(self, "decision_function")
         x = self._input(X, check=len(self.classes_) != 2)
         if len(self.classes_) == 2:
             return dispatch(
@@ -153,12 +157,16 @@ class _LinearClassifier(ClassifierMixin, Model):
         )
 
     def predict(self, X):
+        if getattr(type(X), "_pyrust_array", False):
+            return X._stage(self, "predict")
         z = self.decision_function(X)
         return self.classes_[(z > 0).astype(int) if z.ndim == 1 else z.argmax(axis=1)]
 
 
 class LogisticRegression(_LinearClassifier):
     def predict_proba(self, X):
+        if getattr(type(X), "_pyrust_array", False):
+            return X._stage(self, "predict_proba")
         z = self.decision_function(X)
         if z.ndim == 1:
             return probabilities(np.column_stack((np.zeros_like(z), z)))

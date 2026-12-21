@@ -48,7 +48,7 @@ def stats(const float[:,::1] x, bint cov):
     return out
 
 def transform(const float[:,::1] x, const double[::1] mean,
-              const double[::1] scale=None, const float[:,::1] weights=None):
+              const double[::1] scale=None, const float[:,::1] weights=None, target=None):
     shape(x)
     cdef unsigned n=x.shape[0],d=x.shape[1],k=d
     cdef const double *s=NULL
@@ -62,7 +62,9 @@ def transform(const float[:,::1] x, const double[::1] mean,
         w=&weights[0,0]
     else:
         raise ValueError("Invalid scale or projection shape")
-    out=np.empty((n,k),np.float32)
+    out=np.empty((n,k),np.float32) if target is None else target
+    if target is not None and (type(out) is not np.ndarray or out.shape!=(n,k) or not out.flags.aligned or np.may_share_memory(out,x) or np.may_share_memory(out,mean) or (scale is not None and np.may_share_memory(out,scale)) or (weights is not None and np.may_share_memory(out,weights))):
+        raise ValueError("Invalid or overlapping output")
     cdef float[:,::1] z=out
     cdef int ok
     with nogil:
@@ -327,11 +329,13 @@ def walk(const float[:,::1] x,const double[:,::1] nodes):
 cdef extern from "kernels/runtime.h" nogil:
     int linear_predict(const float*,const double*,double,double*,unsigned,unsigned)
 
-def linear(const float[:,::1] x,const double[::1] weights,double bias):
+def linear(const float[:,::1] x,const double[::1] weights,double bias,target=None):
     shape(x)
     if weights.shape[0]!=x.shape[1]:
         raise ValueError("Invalid weights")
-    result=np.empty(x.shape[0])
+    result=np.empty(x.shape[0]) if target is None else target
+    if target is not None and (type(result) is not np.ndarray or result.shape!=(x.shape[0],) or not result.flags.aligned or np.may_share_memory(result,x) or np.may_share_memory(result,weights)):
+        raise ValueError("Invalid or overlapping output")
     cdef double[::1] out=result
     cdef int ok
     with nogil:
@@ -403,14 +407,16 @@ from libc.math cimport isfinite
 
 cdef extern from *:
     """
+    void pm_profile(double *);
     int pm_init(const char *, char *);
-    int pm_run(const char *, unsigned, const unsigned *, void **, size_t *, char *, void **, void *, int, double *);
+    int pm_run(const char *, unsigned, const unsigned *, void **, size_t *, char *, void **, void *, int, double *, void **);
     void *pm_output(size_t, void **);
     void pm_recycle_output(void *);
     void pm_release(void *);
     """
+    void pm_profile(double*)
     int pm_init(const char*,char*) nogil
-    int pm_run(const char*, unsigned, const unsigned*, void**, size_t*, char*, void**, void*, int, double*) nogil
+    int pm_run(const char*, unsigned, const unsigned*, void**, size_t*, char*, void**, void*, int, double*, void**) nogil
     void *pm_output(size_t, void**) nogil
     void pm_recycle_output(void*) nogil
     void pm_release(void*) nogil
@@ -446,7 +452,7 @@ cdef class SharedResult:
             pm_recycle_output(self.handle)
 
 def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
-           unsigned m, unsigned k, unsigned block, unsigned mode, tuple arrays, FitBuffer fit=None, bint check=False, Py_ssize_t shared=0, double[::1] means=None):
+           unsigned m, unsigned k, unsigned block, unsigned mode, tuple arrays, FitBuffer fit=None, bint check=False, Py_ssize_t shared=0, double[::1] means=None,tuple bindings=()):
     """Pin arrays until the GPU signals completion and validation finishes."""
     cdef Py_buffer views[4]
     cdef void* ptrs[4]
@@ -455,7 +461,10 @@ def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
     cdef int count=0,ok
     cdef char msg[2048]
     cdef const char* name=kernel
+    cdef void *bound[3]
+    cdef SharedResult binding
     cdef void **resident=NULL
+    bound[:]=[NULL,NULL,NULL]
     cdef void *output=NULL
     cdef SharedResult owner
     cdef double *avg=NULL
@@ -488,8 +497,16 @@ def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
             count+=1
             ptrs[i]=views[i].buf
             sizes[i]=views[i].len
+        if bindings:
+            if len(bindings)!=3: raise ValueError("Expected three optional bindings")
+            for i in range(3):
+                if bindings[i] is not None:
+                    binding=bindings[i]
+                    if binding.data!=ptrs[i] or binding.length!=sizes[i]:
+                        raise ValueError("Invalid Metal storage view")
+                    bound[i]=binding.handle
         with nogil:
-            ok=pm_run(name,threads,params,ptrs,sizes,msg,resident,output,check,avg)
+            ok=pm_run(name,threads,params,ptrs,sizes,msg,resident,output,check,avg,bound)
         if ok<0: raise ValueError("Scale features to finite float32 values")
         if not ok: return msg.decode()
         if shared: return owner
@@ -598,3 +615,67 @@ def sum_leaves(const unsigned[:,::1] ids, const double[:,::1] nodes):
                     raise ValueError("Invalid tree traversal")
                 total[i]+=nodes[h,1]
     return out
+
+cdef extern from "stdlib.h":
+    int posix_memalign(void**,size_t,size_t)
+    void free(void*)
+
+cdef class ArrayStorage:
+    """64-byte aligned CPU allocation supporting Python's buffer protocol."""
+    cdef void* data
+    cdef Py_ssize_t size
+    def __cinit__(self,Py_ssize_t n):
+        if n<0: raise ValueError("Negative allocation")
+        if posix_memalign(&self.data,64,max(n,1)): raise MemoryError()
+        self.size=n
+    def __getbuffer__(self,Py_buffer *v,int flags):
+        PyBuffer_FillInfo(v,self,self.data,self.size,0,flags)
+    def __dealloc__(self):
+        free(self.data)
+
+cdef extern from "kernels/array.h" nogil:
+    void array_rows(const float*,const float*,const float*,float*,unsigned,unsigned,unsigned)
+    int chain_rows(const float*,const double*,const float*,double*,unsigned,unsigned,unsigned,unsigned)
+
+def elementwise(const float[:,::1] x,const float[::1] y,const float[::1] z,unsigned op):
+    shape(x)
+    cdef unsigned n=x.shape[0],d=x.shape[1]
+    if y.shape[0]!=d or z.shape[0]!=d or op>4: raise ValueError("Invalid array operation")
+    a=np.empty((n,d),np.float32)
+    cdef float[:,::1] out=a
+    with nogil:
+        array_rows(&x[0,0],&y[0],&z[0],&out[0,0],n,d,op)
+    return a
+
+def chain(const float[:,::1] x,const double[::1] params,const float[::1] components,unsigned k,unsigned mode):
+    shape(x)
+    cdef unsigned n=x.shape[0],d=x.shape[1]
+    if d>1024 or not 0<k<=1024 or mode>3 or params.shape[0]!=3*d+k+1 or components.shape[0]!=(k*d if mode&2 else 1) or (not (mode&2) and k!=d):
+        raise ValueError("Invalid pipeline dimensions")
+    a=np.empty(n,np.float64)
+    cdef double[::1] out=a
+    cdef int ok
+    with nogil:
+        ok=chain_rows(&x[0,0],&params[0],&components[0],&out[0],n,d,k,mode)
+    status(ok)
+    return a
+
+from libc.string cimport memcpy
+def upload(const unsigned char[::1] source):
+    cdef SharedResult buf=SharedResult()
+    cdef size_t length=source.shape[0]
+    if not 0<length<=536870912: raise ValueError("Metal allocation must be 1 byte to 512 MiB")
+    buf.length=length
+    buf.handle=pm_output(length,&buf.data)
+    if buf.handle==NULL: raise MemoryError("Metal buffer allocation failed")
+    with nogil:
+        memcpy(buf.data,&source[0],length)
+    return buf
+
+def metal_profile(bint enable):
+    cdef double values[6]
+    if enable:
+        pm_profile(NULL)
+        return
+    pm_profile(values)
+    return list(values)

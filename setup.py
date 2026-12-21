@@ -14,11 +14,19 @@ os.environ["MACOSX_DEPLOYMENT_TARGET"] = "12.0"
 from setuptools import Extension, setup
 from Cython.Build import cythonize
 
+# Use the bundled frontend in isolated builds, including from the sdist.
+from pathlib import Path
+from runpy import run_path
+
+run_path("compiler/pyrust.py")["generate"](
+    Path("compiler"), Path("build/generated/array_ops.h")
+)
+
 ext = Extension(
     "pyrust_ml._native",
     ["src/pyrust_ml/_native.pyx", "src/pyrust_ml/kernels/bridge.m"],
     extra_link_args=["-framework", "Metal", "-framework", "Foundation"],
-    include_dirs=["src/pyrust_ml", "src/pyrust_ml/kernels"],
+    include_dirs=["build/generated", "src/pyrust_ml", "src/pyrust_ml/kernels"],
     extra_compile_args=[
         "-std=c11",
         "-O3",

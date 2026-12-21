@@ -46,6 +46,7 @@ def _run(
     fit=None,
     check=False,
     mean_out=None,
+    bindings=(),
 ):
     ready, error = _library()
     if not ready:
@@ -79,6 +80,7 @@ def _run(
         check,
         shared,
         mean_out,
+        bindings,
     )
     if isinstance(result, str):
         raise MetalError(result)

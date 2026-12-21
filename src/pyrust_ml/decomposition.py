@@ -30,6 +30,8 @@ class PCA(TransformerMixin, Model):
         return self
 
     def transform(self, X):
+        if getattr(type(X), "_pyrust_array", False):
+            return X._stage(self, "transform")
         x = self._input(X, check=False)
         return dispatch(
             self,

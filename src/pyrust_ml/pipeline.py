@@ -28,6 +28,11 @@ class Pipeline:
     def predict_proba(self, X):
         return self._apply(X, "predict_proba")
 
+    def compile(self, **options):
+        from pyrust_array import compile
+
+        return compile(self, **options)
+
     def score(self, X, y):
         return self._apply(X, "score", y)
 

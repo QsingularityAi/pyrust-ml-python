@@ -1,0 +1,4 @@
+@kernel
+def add(x: Read[f32], y: Read[f32], out: Write[f32]):
+    for i in range(len(out)):
+        out[i] = x[i] + y[i]

@@ -77,7 +77,7 @@ in measured time separately from changes in wins against scikit-learn.
 
 To regenerate the [Metal release comparison](benchmarks/METAL.md), run
 `python benchmarks/compare_releases.py` after the benchmark in a clone
-that contains the v0.1.2 tag. The script pairs rows by estimator and
+that contains the v0.1.3 tag. The script pairs rows by estimator and
 dimensions, then compares each release to its own scikit-learn timings.
 
 Run `python benchmarks/dispatch.py` for a separate latency diagnostic.
@@ -86,3 +86,17 @@ after warmup. Each sample includes submission, input and output handling,
 GPU execution and synchronization. This measures a complete operation.
 It cannot isolate driver overhead. Keep these numbers separate from the
 68 scikit-learn comparisons.
+
+## PyRust Array
+
+The build runs the bundled PyRust kernel frontend in `compiler/pyrust.py`
+over `compiler/*.pyr`. Edit those sources and rebuild in a clean build
+directory when changing arithmetic. The generated header under
+`build/generated` feeds `kernels/array.h`. The frontend checks flat float32
+loops. The Python runtime handles dimensions and broadcasting. The fitted
+pipeline uses dedicated C and Metal implementations. Preserve both strict
+stage rounding and the separate opt-in folded path. Keep storage owners
+alive until commands complete and verify buffer dimensions before binding.
+Test fixed feature widths and generic tails, concurrent submissions,
+noncontiguous views and NumPy interoperability in `tests/test_array.py`.
+See [array benchmarks](benchmarks/ARRAY.md) for reproduction commands.

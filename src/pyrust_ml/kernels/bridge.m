@@ -123,13 +123,23 @@ void pm_release(void *buffer) {
     [(id<MTLBuffer>)buffer release];
 }
 
+// Opt-in per-thread diagnostics for one synchronous dispatch, in seconds.
+static _Thread_local int tracing;
+static _Thread_local double sample[6];
+API void pm_profile(double *out) {
+    if(out) memcpy(out,sample,sizeof(sample));
+    else memset(sample,0,sizeof(sample));
+    tracing=!out;
+}
+
 API int pm_run(const char *name, unsigned threads, const unsigned *params,
-               void **ptrs, size_t *sizes, char *msg, void **resident, void *output, int check, double *means) {
+               void **ptrs, size_t *sizes, char *msg, void **resident, void *output, int check, double *means, void **bound) {
     @autoreleasepool {
         if (!library || !threads) return fail(msg, nil, "Invalid Metal dispatch");
         if ((check || means) && (!params[0] || !params[1] ||
             (uint64_t)params[0]*params[1]*sizeof(float)!=sizes[0]))
             return fail(msg,nil,"Invalid input size");
+        double start=tracing ? NSProcessInfo.processInfo.systemUptime : 0;
         NSString *key = [NSString stringWithUTF8String:name];
         NSError *error = nil;
         id<MTLComputePipelineState> pipeline;
@@ -152,6 +162,10 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
         [enc setBytes:params length:32 atIndex:0];
         Scratch s=acquire();
         for (int i=0;i<4;i++) {
+            if(i<3 && bound[i]) {
+                [enc setBuffer:(id<MTLBuffer>)bound[i] offset:0 atIndex:i+1];
+                continue;
+            }
             if(i==3 && output) {
                 [enc setBuffer:(id<MTLBuffer>)output offset:0 atIndex:4];
                 continue;
@@ -189,12 +203,14 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
         // A shared event orders host reads after the GPU writes. Bound polling
         // for larger jobs, then let Metal block the caller until completion.
         if(s.event) [cmd encodeSignalEvent:s.event value:++s.ticket];
+        double commit=tracing ? NSProcessInfo.processInfo.systemUptime : 0;
         [cmd commit];
         uint64_t deadline=mach_absolute_time()+spin_ticks;
         // Validate read-only features during scheduling, before exposing output.
         int accepted=1;
         if (means) accepted=metal_means(ptrs[0],means,params[0],params[1],sqrt(3e38/params[1])/2);
         else if (check) accepted=valid(ptrs[0],sizes[0]/sizeof(float),sqrt(3e38/params[1])/2);
+        double checked=tracing ? NSProcessInfo.processInfo.systemUptime : 0;
         while(s.event && s.event.signaledValue<s.ticket && mach_absolute_time()<deadline) {}
         if(!s.event || s.event.signaledValue<s.ticket) {
             [cmd waitUntilCompleted];
@@ -202,6 +218,16 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
                 recycle(s);
                 return fail(msg,cmd.error,"Metal dispatch failed");
             }
+        }
+        if(tracing) {
+            [cmd waitUntilCompleted];
+            double end=NSProcessInfo.processInfo.systemUptime;
+            sample[0]=commit-start;
+            sample[1]=checked-commit;
+            sample[2]=end-checked;
+            sample[3]=cmd.GPUStartTime-commit;
+            sample[4]=cmd.GPUEndTime-cmd.GPUStartTime;
+            sample[5]=end-start;
         }
         if(!output && accepted) memcpy(ptrs[3],s.buffers[3].contents,sizes[3]);
         recycle(s);

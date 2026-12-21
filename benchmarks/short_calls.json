@@ -1,0 +1,2914 @@
+[
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 183.79149999999998,
+    "p95_us": 449.99134999999984,
+    "ci95_us": [
+      179.084,
+      194.54149999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 127.4375,
+    "p95_us": 163.52464999999992,
+    "ci95_us": [
+      126.7085,
+      129.45850000000002
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 30.979,
+    "p95_us": 34.3792,
+    "ci95_us": [
+      30.792,
+      31.2915
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 1.875,
+    "p95_us": 2.08305,
+    "ci95_us": [
+      1.875,
+      1.917
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 215.52100000000002,
+    "p95_us": 235.00449999999992,
+    "ci95_us": [
+      213.0,
+      218.77100000000002
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 34.25,
+    "p95_us": 51.1152,
+    "ci95_us": [
+      31.417,
+      35.3545
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 34.5625,
+    "p95_us": 38.96425,
+    "ci95_us": [
+      34.3545,
+      34.9175125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 2.125,
+    "p95_us": 2.25,
+    "ci95_us": [
+      2.084,
+      2.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 578.7294999999999,
+    "p95_us": 624.8899,
+    "ci95_us": [
+      568.042,
+      589.896
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 129.208,
+    "p95_us": 171.00864999999982,
+    "ci95_us": [
+      126.375,
+      135.66649999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 411.08349999999996,
+    "p95_us": 428.34409999999997,
+    "ci95_us": [
+      409.25,
+      414.334
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 3.3335,
+    "p95_us": 3.417,
+    "ci95_us": [
+      3.333,
+      3.375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 817.333,
+    "p95_us": 944.6434499999999,
+    "ci95_us": [
+      806.375,
+      828.2080000000001
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 43.396,
+    "p95_us": 56.220549999999996,
+    "ci95_us": [
+      42.6875,
+      53.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 408.2915,
+    "p95_us": 452.42775,
+    "ci95_us": [
+      405.08299999999997,
+      412.063
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 3.083,
+    "p95_us": 3.375,
+    "ci95_us": [
+      3.042,
+      3.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 422.83299999999997,
+    "p95_us": 491.3444,
+    "ci95_us": [
+      420.742725,
+      427.2495
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 126.2705,
+    "p95_us": 150.65449999999984,
+    "ci95_us": [
+      124.709,
+      129.60399999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 275.229,
+    "p95_us": 290.3955,
+    "ci95_us": [
+      274.04150000000004,
+      276.104
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 3.5,
+    "p95_us": 4.25625,
+    "ci95_us": [
+      3.417,
+      3.542
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 440.39599999999996,
+    "p95_us": 457.50835,
+    "ci95_us": [
+      436.14599999999996,
+      441.64859999999993
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 44.563,
+    "p95_us": 54.041349999999994,
+    "ci95_us": [
+      43.1665,
+      45.7085
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 272.875,
+    "p95_us": 287.01699999999994,
+    "ci95_us": [
+      270.72900000000004,
+      275.10450000000003
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 3.4165,
+    "p95_us": 3.66905,
+    "ci95_us": [
+      3.375,
+      3.4375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 191.792,
+    "p95_us": 208.84435,
+    "ci95_us": [
+      184.77100000000002,
+      198.377075
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 125.792,
+    "p95_us": 137.92884999999998,
+    "ci95_us": [
+      124.4375,
+      132.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 21.396,
+    "p95_us": 23.166050000000002,
+    "ci95_us": [
+      21.25,
+      21.4585
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 4.0205,
+    "p95_us": 4.351749999999999,
+    "ci95_us": [
+      4.0,
+      4.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 275.77049999999997,
+    "p95_us": 290.35145,
+    "ci95_us": [
+      274.89549999999997,
+      278.35400000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 57.729,
+    "p95_us": 62.45445,
+    "ci95_us": [
+      57.4375,
+      57.979
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 21.417,
+    "p95_us": 21.8274,
+    "ci95_us": [
+      21.3335,
+      21.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 3.9165,
+    "p95_us": 5.1690499999999995,
+    "ci95_us": [
+      3.709,
+      4.1455
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 127.4165,
+    "p95_us": 164.92739999999992,
+    "ci95_us": [
+      125.125,
+      131.27100000000002
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 763.8955,
+    "p95_us": 790.5607,
+    "ci95_us": [
+      753.619275,
+      775.354
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 4.708,
+    "p95_us": 6.773249999999987,
+    "ci95_us": [
+      4.209,
+      5.458
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 330.5835,
+    "p95_us": 544.0378000000001,
+    "ci95_us": [
+      320.583,
+      339.709
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 214.64600000000002,
+    "p95_us": 241.46009999999998,
+    "ci95_us": [
+      210.791,
+      218.3125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 980.3545,
+    "p95_us": 1124.7101,
+    "ci95_us": [
+      972.146,
+      998.7505
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 4.521,
+    "p95_us": 4.87915,
+    "ci95_us": [
+      4.208,
+      4.625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 309.33349999999996,
+    "p95_us": 349.71394999999995,
+    "ci95_us": [
+      303.125,
+      319.41650000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 124.1245,
+    "p95_us": 203.2850999999997,
+    "ci95_us": [
+      122.0625,
+      127.792
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 698.7915,
+    "p95_us": 809.7955,
+    "ci95_us": [
+      690.7085,
+      714.5830000000001
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 3.917,
+    "p95_us": 5.5440499999999995,
+    "ci95_us": [
+      3.833,
+      4.583
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 247.8545,
+    "p95_us": 275.1375,
+    "ci95_us": [
+      235.1045,
+      253.833
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 160.458,
+    "p95_us": 169.25834999999998,
+    "ci95_us": [
+      158.208,
+      163.188
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 798.1245,
+    "p95_us": 833.7746999999999,
+    "ci95_us": [
+      795.3335,
+      804.4165
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 3.833,
+    "p95_us": 4.0440499999999995,
+    "ci95_us": [
+      3.792,
+      3.834
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 251.5005,
+    "p95_us": 533.39555,
+    "ci95_us": [
+      246.1135625,
+      263.33349999999996
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 148.1455,
+    "p95_us": 217.32564999999974,
+    "ci95_us": [
+      138.875,
+      155.667
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 122.5205,
+    "p95_us": 156.9913499999999,
+    "ci95_us": [
+      114.729,
+      124.27464999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 9.375,
+    "p95_us": 9.79105,
+    "ci95_us": [
+      9.334,
+      9.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 4.625,
+    "p95_us": 4.7520999999999995,
+    "ci95_us": [
+      4.625,
+      4.667
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 267.91650000000004,
+    "p95_us": 275.04404999999997,
+    "ci95_us": [
+      266.792,
+      270.35400000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 262.79150000000004,
+    "p95_us": 520.3541499999999,
+    "ci95_us": [
+      245.18037500000003,
+      326.10400000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 9.333,
+    "p95_us": 9.760399999999999,
+    "ci95_us": [
+      9.292,
+      9.4375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 4.667,
+    "p95_us": 4.875,
+    "ci95_us": [
+      4.625,
+      4.709
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 628.563,
+    "p95_us": 746.8538499999999,
+    "ci95_us": [
+      625.666,
+      634.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 134.54149999999998,
+    "p95_us": 206.15594999999996,
+    "ci95_us": [
+      133.16649999999998,
+      135.958
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 596.3335,
+    "p95_us": 657.2100999999999,
+    "ci95_us": [
+      593.146,
+      599.479
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 8.5,
+    "p95_us": 8.9622,
+    "ci95_us": [
+      8.3955,
+      8.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 1876.167,
+    "p95_us": 2006.7044499999997,
+    "ci95_us": [
+      1850.75,
+      1894.2085000000002
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 39.2705,
+    "p95_us": 43.6396,
+    "ci95_us": [
+      38.875,
+      39.979
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 590.875,
+    "p95_us": 674.2982000000001,
+    "ci95_us": [
+      577.8125,
+      600.2295
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 7.667,
+    "p95_us": 7.84345,
+    "ci95_us": [
+      7.4585,
+      7.7295
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 1501.1665,
+    "p95_us": 1844.0916499999996,
+    "ci95_us": [
+      1476.3960000000002,
+      1566.521
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 134.667,
+    "p95_us": 215.8791999999999,
+    "ci95_us": [
+      133.292,
+      138.313
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 1431.5835,
+    "p95_us": 1729.9021,
+    "ci95_us": [
+      1424.562,
+      1444.0205
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 14.167,
+    "p95_us": 18.093449999999997,
+    "ci95_us": [
+      13.6665,
+      14.25
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 1975.5625,
+    "p95_us": 2096.36665,
+    "ci95_us": [
+      1960.2831374999998,
+      1992.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 34.083,
+    "p95_us": 37.0997,
+    "ci95_us": [
+      33.9375,
+      34.4795
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 1457.958,
+    "p95_us": 1766.02535,
+    "ci95_us": [
+      1444.8960000000002,
+      1483.3125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 12.958,
+    "p95_us": 13.221499999999999,
+    "ci95_us": [
+      12.9375,
+      13.0
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 2581.0415000000003,
+    "p95_us": 2914.834,
+    "ci95_us": [
+      2482.8125,
+      2672.2295
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 169.417,
+    "p95_us": 267.13124999999997,
+    "ci95_us": [
+      158.89600000000002,
+      174.9375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 2273.2709999999997,
+    "p95_us": 2572.52945,
+    "ci95_us": [
+      2263.2084999999997,
+      2300.7290000000003
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 63.312,
+    "p95_us": 67.64585,
+    "ci95_us": [
+      62.0583375,
+      63.917
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 126.6045,
+    "p95_us": 135.80625,
+    "ci95_us": [
+      123.833,
+      128.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 2270.25,
+    "p95_us": 2585.2708,
+    "ci95_us": [
+      2261.5209999999997,
+      2277.04825
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 64.75,
+    "p95_us": 72.02499999999998,
+    "ci95_us": [
+      64.229,
+      65.2705
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 2577.417,
+    "p95_us": 2848.15595,
+    "ci95_us": [
+      2558.0205,
+      2596.7915000000003
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 159.8125,
+    "p95_us": 184.46845,
+    "ci95_us": [
+      151.6045,
+      167.85399999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 2189.2705,
+    "p95_us": 2502.34165,
+    "ci95_us": [
+      2186.5205,
+      2204.2295
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 62.646,
+    "p95_us": 75.06424999999999,
+    "ci95_us": [
+      62.1255,
+      63.8125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 122.5005,
+    "p95_us": 132.75769999999997,
+    "ci95_us": [
+      119.4375,
+      123.834
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 2224.6040000000003,
+    "p95_us": 2536.5672999999997,
+    "ci95_us": [
+      2215.2295,
+      2239.0834999999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 62.667,
+    "p95_us": 66.9083,
+    "ci95_us": [
+      62.437,
+      62.9165
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 8484.375,
+    "p95_us": 8838.559799999999,
+    "ci95_us": [
+      8321.020499999999,
+      8547.458
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 232.29149999999998,
+    "p95_us": 278.16904999999963,
+    "ci95_us": [
+      225.709,
+      242.583
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 8126.354,
+    "p95_us": 8465.800299999999,
+    "ci95_us": [
+      7927.417,
+      8339.6875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 200.0,
+    "p95_us": 214.35269999999997,
+    "ci95_us": [
+      194.72899999999998,
+      200.97899999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 422.9585,
+    "p95_us": 447.99584999999996,
+    "ci95_us": [
+      419.833,
+      431.312
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 8185.7294999999995,
+    "p95_us": 9542.00204999998,
+    "ci95_us": [
+      7914.723075000001,
+      8302.854
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 210.291,
+    "p95_us": 265.5586499999999,
+    "ci95_us": [
+      205.375,
+      213.1875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestRegressor",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 172.97899999999998,
+    "p95_us": 475.57849999999996,
+    "ci95_us": [
+      168.39600000000002,
+      178.6045
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestRegressor",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 182.813,
+    "p95_us": 234.95385,
+    "ci95_us": [
+      181.333,
+      189.209
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestRegressor",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 523.354,
+    "p95_us": 755.64825,
+    "ci95_us": [
+      517.8335,
+      533.5415
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestRegressor",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 183.583,
+    "p95_us": 222.78269999999998,
+    "ci95_us": [
+      180.85399999999998,
+      186.58873749999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 166.85399999999998,
+    "p95_us": 280.13719999999995,
+    "ci95_us": [
+      164.9375,
+      169.7295
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "metal",
+    "operation": "transform",
+    "median_us": 124.6875,
+    "p95_us": 154.5527,
+    "ci95_us": [
+      120.072,
+      129.1875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 21.646,
+    "p95_us": 26.729199999999995,
+    "ci95_us": [
+      21.375,
+      23.5415
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "transform",
+    "median_us": 2.5205,
+    "p95_us": 2.6691,
+    "ci95_us": [
+      2.5,
+      2.542
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 116.042,
+    "p95_us": 128.77469999999997,
+    "ci95_us": [
+      112.5,
+      117.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "transform",
+    "median_us": 32.896,
+    "p95_us": 34.54554999999999,
+    "ci95_us": [
+      32.2295,
+      33.104
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 23.291,
+    "p95_us": 24.3875,
+    "ci95_us": [
+      23.167,
+      23.436999999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "transform",
+    "median_us": 2.5205,
+    "p95_us": 2.7521,
+    "ci95_us": [
+      2.5,
+      2.5625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 129.792,
+    "p95_us": 240.2499999999999,
+    "ci95_us": [
+      125.165975,
+      133.64600000000002
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "metal",
+    "operation": "transform",
+    "median_us": 124.042,
+    "p95_us": 264.0437499999994,
+    "ci95_us": [
+      118.271,
+      129.187
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 9.0,
+    "p95_us": 9.4181,
+    "ci95_us": [
+      8.958,
+      9.0625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "transform",
+    "median_us": 2.416,
+    "p95_us": 2.54105,
+    "ci95_us": [
+      2.375,
+      2.417
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 163.833,
+    "p95_us": 181.91694999999996,
+    "ci95_us": [
+      162.20748749999998,
+      166.14600000000002
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "transform",
+    "median_us": 33.25,
+    "p95_us": 41.02674999999999,
+    "ci95_us": [
+      32.729,
+      34.542
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 9.229,
+    "p95_us": 10.310399999999982,
+    "ci95_us": [
+      9.0205,
+      9.3545
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "transform",
+    "median_us": 2.416,
+    "p95_us": 2.5,
+    "ci95_us": [
+      2.375,
+      2.417
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DBSCAN",
+    "n": 512,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 203.083,
+    "p95_us": 263.40205,
+    "ci95_us": [
+      199.6045,
+      208.0625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DBSCAN",
+    "n": 512,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 125.0205,
+    "p95_us": 349.1556,
+    "ci95_us": [
+      121.1455,
+      134.291
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DBSCAN",
+    "n": 512,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 767.1875,
+    "p95_us": 887.79615,
+    "ci95_us": [
+      757.25,
+      781.604
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DBSCAN",
+    "n": 512,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 121.375,
+    "p95_us": 346.34725,
+    "ci95_us": [
+      112.271,
+      129.97899999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "AgglomerativeClustering",
+    "n": 512,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 329.9375,
+    "p95_us": 495.00624999999934,
+    "ci95_us": [
+      324.312,
+      338.625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "AgglomerativeClustering",
+    "n": 512,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 341.9585,
+    "p95_us": 362.36875,
+    "ci95_us": [
+      339.125,
+      348.1245
+    ],
+    "samples": 40
+  },
+  {
+    "name": "AgglomerativeClustering",
+    "n": 512,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 774.4165,
+    "p95_us": 807.1350999999999,
+    "ci95_us": [
+      769.4795,
+      780.0835
+    ],
+    "samples": 40
+  },
+  {
+    "name": "AgglomerativeClustering",
+    "n": 512,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 337.79150000000004,
+    "p95_us": 362.8184,
+    "ci95_us": [
+      337.29150000000004,
+      344.1045
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 273.2495,
+    "p95_us": 405.2125,
+    "ci95_us": [
+      267.77099999999996,
+      281.91650000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 129.375,
+    "p95_us": 219.63749999999985,
+    "ci95_us": [
+      128.375,
+      129.833
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 44.1875,
+    "p95_us": 45.97679999999999,
+    "ci95_us": [
+      44.042,
+      44.375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 7.75,
+    "p95_us": 10.229149999999994,
+    "ci95_us": [
+      7.708,
+      7.7705
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 447.20849999999996,
+    "p95_us": 719.0288499999999,
+    "ci95_us": [
+      422.22950000000003,
+      519.7705000000001
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 67.271,
+    "p95_us": 117.98184999999997,
+    "ci95_us": [
+      60.72535,
+      74.73421249999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 43.6665,
+    "p95_us": 44.529199999999996,
+    "ci95_us": [
+      43.5,
+      43.875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 1024,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 7.625,
+    "p95_us": 7.711049999999999,
+    "ci95_us": [
+      7.584,
+      7.6455
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 1063.521,
+    "p95_us": 1167.8166499999998,
+    "ci95_us": [
+      1057.5,
+      1072.875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 167.97899999999998,
+    "p95_us": 220.91219999999998,
+    "ci95_us": [
+      166.0205,
+      173.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 614.146,
+    "p95_us": 732.3277499999999,
+    "ci95_us": [
+      599.834,
+      633.1245
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 69.7915,
+    "p95_us": 70.73304999999999,
+    "ci95_us": [
+      59.979,
+      70.208
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 7568.8544999999995,
+    "p95_us": 8065.28155,
+    "ci95_us": [
+      7530.416499999999,
+      7636.9794999999995
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 85.5,
+    "p95_us": 101.3125,
+    "ci95_us": [
+      83.917,
+      88.625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 582.2295,
+    "p95_us": 655.7955499999999,
+    "ci95_us": [
+      567.125,
+      593.208
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearRegression",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 33.625,
+    "p95_us": 118.30204999999998,
+    "ci95_us": [
+      32.229,
+      36.271
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 210.4795,
+    "p95_us": 265.1857499999998,
+    "ci95_us": [
+      205.2495,
+      213.8955
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 57.271,
+    "p95_us": 121.34549999999997,
+    "ci95_us": [
+      55.3119875,
+      59.7705
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 138.27100000000002,
+    "p95_us": 149.39585,
+    "ci95_us": [
+      136.95850000000002,
+      139.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LogisticRegression",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 58.0,
+    "p95_us": 83.44314999999999,
+    "ci95_us": [
+      54.8545,
+      65.25
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 65536,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 8915.187,
+    "p95_us": 9632.5059,
+    "ci95_us": [
+      8824.1949625,
+      9036.8335
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 197.52100000000002,
+    "p95_us": 216.8377999999997,
+    "ci95_us": [
+      192.8545,
+      200.791
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 5736.25,
+    "p95_us": 6677.0479,
+    "ci95_us": [
+      5549.167,
+      5836.334
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 54.5415,
+    "p95_us": 94.22949999999999,
+    "ci95_us": [
+      53.5399125,
+      56.542
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 276.208,
+    "p95_us": 432.5124999999998,
+    "ci95_us": [
+      266.33299999999997,
+      283.209
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 5319.0419999999995,
+    "p95_us": 6093.5649,
+    "ci95_us": [
+      5267.666499999999,
+      5593.541499999999
+    ],
+    "samples": 40
+  },
+  {
+    "name": "LinearSVC",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 58.2295,
+    "p95_us": 95.22084999999977,
+    "ci95_us": [
+      54.3335,
+      67.5835
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 613.4585,
+    "p95_us": 856.3791499999998,
+    "ci95_us": [
+      598.979,
+      659.125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 265.1665,
+    "p95_us": 333.8235499999999,
+    "ci95_us": [
+      258.20849999999996,
+      270.1265625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 922.042,
+    "p95_us": 944.2339499999999,
+    "ci95_us": [
+      914.083,
+      929.7495
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 164.35399999999998,
+    "p95_us": 177.00175,
+    "ci95_us": [
+      164.20850000000002,
+      164.6045
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 4298.9169999999995,
+    "p95_us": 5169.321150000001,
+    "ci95_us": [
+      4250.979,
+      4320.2919999999995
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 849.5,
+    "p95_us": 904.1184499999999,
+    "ci95_us": [
+      844.521,
+      871.2294999999999
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 920.125,
+    "p95_us": 952.74195,
+    "ci95_us": [
+      915.9165,
+      927.167
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GaussianNB",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 164.375,
+    "p95_us": 173.26665,
+    "ci95_us": [
+      164.2705,
+      164.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 16384,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 186.75,
+    "p95_us": 293.80064999999996,
+    "ci95_us": [
+      184.45850000000002,
+      190.417
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 16384,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 4707.7285,
+    "p95_us": 6094.15415,
+    "ci95_us": [
+      4512.7085,
+      5280.479499999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 16384,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 55.583,
+    "p95_us": 135.00865,
+    "ci95_us": [
+      54.771,
+      78.333
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 16384,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 4856.7295,
+    "p95_us": 6124.872899999999,
+    "ci95_us": [
+      4816.0,
+      4894.080524999999
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 16384,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 356.1875,
+    "p95_us": 454.6277,
+    "ci95_us": [
+      335.0625,
+      368.08299999999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 16384,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 73.021,
+    "p95_us": 113.89645,
+    "ci95_us": [
+      52.333,
+      88.833
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsClassifier",
+    "n": 16384,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 6940.5625,
+    "p95_us": 7756.9295,
+    "ci95_us": [
+      6818.7705000000005,
+      7173.375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 16384,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 187.6245,
+    "p95_us": 272.6458,
+    "ci95_us": [
+      183.042,
+      192.209
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 16384,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 4205.146000000001,
+    "p95_us": 5741.9708,
+    "ci95_us": [
+      4076.8125,
+      4321.896000000001
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 16384,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 52.792,
+    "p95_us": 91.3184,
+    "ci95_us": [
+      52.417,
+      56.604
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 16384,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 4448.2080000000005,
+    "p95_us": 5547.164249999999,
+    "ci95_us": [
+      4388.833500000001,
+      4538.6455000000005
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 16384,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 107.1045,
+    "p95_us": 114.4202,
+    "ci95_us": [
+      106.584,
+      108.1245
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 16384,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 54.209,
+    "p95_us": 107.85624999999997,
+    "ci95_us": [
+      54.083,
+      54.833
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KNeighborsRegressor",
+    "n": 16384,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 6622.3755,
+    "p95_us": 7020.76845,
+    "ci95_us": [
+      6432.4169999999995,
+      6693.5625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 731.875,
+    "p95_us": 1081.3934,
+    "ci95_us": [
+      725.4165,
+      778.5625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 168.3125,
+    "p95_us": 179.2003,
+    "ci95_us": [
+      164.0205,
+      170.0
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 350.77099999999996,
+    "p95_us": 357.39585,
+    "ci95_us": [
+      347.6875,
+      351.41650000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 133.1455,
+    "p95_us": 177.71184999999988,
+    "ci95_us": [
+      130.9375,
+      138.333
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 6328.3125,
+    "p95_us": 6536.3434,
+    "ci95_us": [
+      6257.9375,
+      6374.229
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 732.1665,
+    "p95_us": 1374.4207999999992,
+    "ci95_us": [
+      596.771,
+      844.8544999999999
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 377.8955,
+    "p95_us": 395.1417,
+    "ci95_us": [
+      376.896,
+      384.83606249999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "NearestCentroid",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 139.79149999999998,
+    "p95_us": 382.79999999999995,
+    "ci95_us": [
+      133.813,
+      177.375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 223.10399999999998,
+    "p95_us": 508.0166999999999,
+    "ci95_us": [
+      204.66649999999998,
+      380.729
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 176.4995,
+    "p95_us": 247.68089999999995,
+    "ci95_us": [
+      171.458,
+      178.917
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 472.22950000000003,
+    "p95_us": 571.59585,
+    "ci95_us": [
+      468.0,
+      480.64549999999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeClassifier",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 174.292,
+    "p95_us": 222.55804999999998,
+    "ci95_us": [
+      171.4375,
+      178.69267499999995
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 200.27100000000002,
+    "p95_us": 505.2562499999999,
+    "ci95_us": [
+      189.20850000000002,
+      214.10399999999998
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 117.25,
+    "p95_us": 218.47674999999998,
+    "ci95_us": [
+      113.771,
+      120.4375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 679.1044999999999,
+    "p95_us": 921.37855,
+    "ci95_us": [
+      662.9795,
+      720.3955
+    ],
+    "samples": 40
+  },
+  {
+    "name": "DecisionTreeRegressor",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 122.083,
+    "p95_us": 256.93574999999987,
+    "ci95_us": [
+      112.1875,
+      132.0625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 534.604,
+    "p95_us": 827.0423,
+    "ci95_us": [
+      518.4995,
+      542.875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 763.1665,
+    "p95_us": 869.6062499999998,
+    "ci95_us": [
+      756.6044999999999,
+      775.146
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 3965.3959999999997,
+    "p95_us": 4020.50835,
+    "ci95_us": [
+      3952.5205,
+      3977.6875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingClassifier",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 761.7294999999999,
+    "p95_us": 791.4464499999999,
+    "ci95_us": [
+      753.167,
+      768.25
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 512.792,
+    "p95_us": 858.7806,
+    "ci95_us": [
+      509.8287875,
+      527.625
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 809.0,
+    "p95_us": 1017.208,
+    "ci95_us": [
+      775.75,
+      833.3745
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 3747.292,
+    "p95_us": 3782.7423,
+    "ci95_us": [
+      3734.9496750000003,
+      3754.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "GradientBoostingRegressor",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 784.771,
+    "p95_us": 1061.04375,
+    "ci95_us": [
+      764.3335,
+      805.7495
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 2779.2290000000003,
+    "p95_us": 3027.6422999999995,
+    "ci95_us": [
+      2761.9584999999997,
+      2814.4584999999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 2766.8540000000003,
+    "p95_us": 2854.47085,
+    "ci95_us": [
+      2741.803125,
+      2790.25
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestClassifier",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 2988.625,
+    "p95_us": 3292.3163499999996,
+    "ci95_us": [
+      2940.083,
+      3040.2612499999996
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestRegressor",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 507.8955,
+    "p95_us": 1030.821149999999,
+    "ci95_us": [
+      501.292,
+      518.7294999999999
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestRegressor",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 1057.021,
+    "p95_us": 18478.402049999982,
+    "ci95_us": [
+      915.146,
+      1241.4836874999953
+    ],
+    "samples": 40
+  },
+  {
+    "name": "RandomForestRegressor",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 1744.771,
+    "p95_us": 2093.79855,
+    "ci95_us": [
+      1674.458,
+      1758.25
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 419.958,
+    "p95_us": 572.692,
+    "ci95_us": [
+      407.334,
+      433.72900000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "metal",
+    "operation": "transform",
+    "median_us": 137.375,
+    "p95_us": 201.94854999999998,
+    "ci95_us": [
+      130.10399999999998,
+      140.9795
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 319.64599999999996,
+    "p95_us": 369.4419999999994,
+    "ci95_us": [
+      314.45849999999996,
+      325.35400000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "transform",
+    "median_us": 65.75,
+    "p95_us": 70.94614999999999,
+    "ci95_us": [
+      64.7495,
+      65.875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 677.104,
+    "p95_us": 720.15415,
+    "ci95_us": [
+      662.6875,
+      695.3125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "transform",
+    "median_us": 140.75,
+    "p95_us": 143.9226,
+    "ci95_us": [
+      140.1875,
+      141.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 314.89599999999996,
+    "p95_us": 617.4374999999998,
+    "ci95_us": [
+      307.7295,
+      318.1035
+    ],
+    "samples": 40
+  },
+  {
+    "name": "PCA",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "transform",
+    "median_us": 65.771,
+    "p95_us": 69.9622,
+    "ci95_us": [
+      59.209,
+      66.5
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 285.916,
+    "p95_us": 655.2534999999998,
+    "ci95_us": [
+      279.70849999999996,
+      299.75
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "metal",
+    "operation": "transform",
+    "median_us": 276.625,
+    "p95_us": 375.6451999999999,
+    "ci95_us": [
+      271.5,
+      281.29150000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 607.021,
+    "p95_us": 620.2899,
+    "ci95_us": [
+      603.667,
+      609.7730875
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "transform",
+    "median_us": 67.6455,
+    "p95_us": 123.69345,
+    "ci95_us": [
+      53.625,
+      69.229
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 3967.25,
+    "p95_us": 4750.64615,
+    "ci95_us": [
+      3886.375,
+      4012.6459999999997
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "transform",
+    "median_us": 188.52100000000002,
+    "p95_us": 251.91394999999994,
+    "ci95_us": [
+      187.708,
+      190.583
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 602.7915,
+    "p95_us": 647.2267499999999,
+    "ci95_us": [
+      596.2715,
+      607.6044999999999
+    ],
+    "samples": 40
+  },
+  {
+    "name": "StandardScaler",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "transform",
+    "median_us": 61.25,
+    "p95_us": 124.62709999999997,
+    "ci95_us": [
+      61.125,
+      65.9810375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "metal",
+    "operation": "fit",
+    "median_us": 1555.771,
+    "p95_us": 1980.42435,
+    "ci95_us": [
+      1509.7427125,
+      1605.1465
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "metal",
+    "operation": "predict",
+    "median_us": 172.5625,
+    "p95_us": 302.36634999999956,
+    "ci95_us": [
+      165.333,
+      180.52100000000002
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "fit",
+    "median_us": 1032.604,
+    "p95_us": 1181.5139499999998,
+    "ci95_us": [
+      1004.333,
+      1067.7295
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "pyrust",
+    "operation": "predict",
+    "median_us": 174.812,
+    "p95_us": 350.36010000000005,
+    "ci95_us": [
+      148.9748125,
+      222.375
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "fit",
+    "median_us": 4115.5419999999995,
+    "p95_us": 4598.65655,
+    "ci95_us": [
+      4047.0834999999997,
+      4133.791499999999
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "sklearn",
+    "operation": "predict",
+    "median_us": 400.5,
+    "p95_us": 647.6145999999999,
+    "ci95_us": [
+      382.37295,
+      447.60400000000004
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "fit",
+    "median_us": 992.9375,
+    "p95_us": 1235.6627999999998,
+    "ci95_us": [
+      972.7831375000001,
+      1061.8125
+    ],
+    "samples": 40
+  },
+  {
+    "name": "KMeans",
+    "n": 65536,
+    "key": "cpu",
+    "operation": "predict",
+    "median_us": 148.3125,
+    "p95_us": 344.74344999999994,
+    "ci95_us": [
+      137.667,
+      201.04149999999998
+    ],
+    "samples": 40
+  }
+]

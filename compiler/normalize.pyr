@@ -1,0 +1,4 @@
+@kernel
+def normalize(x: Read[f32], mean: Read[f32], scale: Read[f32], out: Write[f32]):
+    for i in range(len(out)):
+        out[i] = (x[i] - mean[i]) / scale[i]

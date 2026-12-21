@@ -276,3 +276,57 @@ KERNEL(normalize4, float2, float2, float4) {
         result[h]=mul2(diff2(row[h],y[j+h]),z[j+h]).x;
     out[i]=result;
 }
+
+// Row broadcasting for the PyRust array frontend.
+KERNEL(array_binary, float, float, float) {
+    uint j=i%p.m;
+    switch(p.mode) {
+        case 0: out[i]=x[i]+y[j]; break;
+        case 1: out[i]=x[i]-y[j]; break;
+        case 2: out[i]=x[i]*y[j]; break;
+        case 3: out[i]=x[i]/y[j]; break;
+        default: out[i]=(x[i]-y[j])/z[j]; break;
+    }
+}
+
+// One command covers optional scaling, optional PCA and a linear score.
+// Coefficients are immutable high/low pairs. Keep the projection's f32 order.
+template<uint D>
+inline float2 score_chain(device const float *x,device const float2 *y,
+                         device const float *z,uint width,uint k,uint mode) {
+    uint d=D?D:width;
+    float2 score=y[3*d+k];
+    for(uint c=0;c<k;c++){
+        float value;
+        if(mode&2) {
+            float4 sum=0;
+            uint j=0;
+            for(;j+4<=d;j+=4) {
+                for(uint h=0;h<4;h++) {
+                    uint t=j+h;
+                    float v=(mode&1)?mul2(diff2(x[t],y[t]),y[d+t]).x:x[t];
+                    sum[h]+=diff2(v,y[2*d+t]).x*z[c*d+t];
+                }
+            }
+            value=(sum.x+sum.y)+(sum.z+sum.w);
+            for(;j<d;j++){
+                float v=(mode&1)?mul2(diff2(x[j],y[j]),y[d+j]).x:x[j];
+                value+=diff2(v,y[2*d+j]).x*z[c*d+j];
+            }
+        } else value=(mode&1)?mul2(diff2(x[c],y[c]),y[d+c]).x:x[c];
+        score=plus2(score,mul2(float2(value,0),y[3*d+c]));
+    }
+    return score;
+}
+KERNEL(array_chain, float2, float, float2) {
+    device const float* row=x+i*p.d;
+    #define SCORE(D) score_chain<D>(row,y,z,p.d,p.k,p.mode)
+    switch(p.d){
+        case 4: out[i]=SCORE(4);break;
+        case 8: out[i]=SCORE(8);break;
+        case 16: out[i]=SCORE(16);break;
+        case 32: out[i]=SCORE(32);break;
+        default: out[i]=SCORE(0);
+    }
+    #undef SCORE
+}
