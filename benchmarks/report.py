@@ -20,8 +20,8 @@ lines = [
     "",
     " · ".join(f"{k} {v}" for k, v in env.items()),
     "",
-    f"PyRust ML auto was faster in {wins(rows, 'fit')} fits and "
-    f"{wins(rows, 'predict')} predictions or transforms in this run.",
+    f"Forced Metal was faster than scikit-learn in {wins(rows, 'fit', 'metal')} fits and "
+    f"{wins(rows, 'predict', 'metal')} predictions or transforms in this run.",
     "",
     "Times are milliseconds, with PyRust ML auto first and scikit-learn second. "
     "Speedup divides scikit-learn time by PyRust ML time. Scores use the same order. "
@@ -58,7 +58,7 @@ for size, batch in [("Small", rows[:18]), ("Large", rows[18:])]:
             "",
             f"## {size}",
             "",
-            f"Faster in {wins(batch, 'fit')} fits and {wins(batch, 'predict')} inference calls.",
+            f"Auto was faster in {wins(batch, 'fit')} fits and {wins(batch, 'predict')} inference calls.",
             "",
             "| Model | Train / test rows | Features | Fit ms | Speedup | Inference ms | Speedup | Metric | Scores |",
             "|---|---:|---:|---:|---:|---:|---:|---|---:|",
@@ -78,10 +78,12 @@ for size, batch in [("Small", rows[:18]), ("Large", rows[18:])]:
             "",
             f"## {size} backend comparison",
             "",
-            "Each time pair lists CPU then Metal in milliseconds. The final column compares forced Metal with CPU on the same output elements.",
+            f"Metal was faster than scikit-learn in {wins(batch, 'fit', 'metal')} fits and {wins(batch, 'predict', 'metal')} inference calls.",
             "",
-            "| Model | Auto fit / inference | Fit ms | Inference ms | Max absolute difference |",
-            "|---|---|---:|---:|---:|",
+            "Each time pair lists CPU then Metal in milliseconds. Speedup is scikit-learn time divided by forced Metal time. Values below 1 indicate a slower Metal call. The final column compares forced Metal with CPU on the same output elements.",
+            "",
+            "| Model | Auto fit / inference | Fit ms | Metal speedup | Inference ms | Metal speedup | Max absolute difference |",
+            "|---|---|---:|---:|---:|---:|---:|",
         ]
     )
     for r in batch:
@@ -89,6 +91,7 @@ for size, batch in [("Small", rows[:18]), ("Large", rows[18:])]:
         for key in ("fit", "predict"):
             a, b = r["cpu"][key], r["metal"][key]
             cols.append(f"{a:.5g} / {b:.5g}" if a is not None else "—")
+            cols.append(f"{r['sklearn'][key] / b:.3f}×" if b is not None else "—")
         cols.append(f"{r['metal']['max_cpu_delta']:.4g}")
         lines.append("| " + " | ".join(cols) + " |")
 lines.append("""
@@ -102,7 +105,6 @@ The harness requires identical discrete labels and checks numeric predictions
 and transforms against CPU with absolute tolerance 2e-6 and relative tolerance
 1e-6. Scores in the main tables compare auto with scikit-learn. The raw data
 includes separate scores for all four modes.
-
 
 The median covers three measured trials after one warmup, with a fresh model
 each time. Timers include fit and inference separately, including output

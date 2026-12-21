@@ -18,10 +18,24 @@ inline float squared(device const float *a,device const float *b,uint d) {
     for (; j<d; j++) {float t=a[j]-b[j]; r+=t*t;}
     return r;
 }
+// Vector loads are aligned only when the entire row is a multiple of four.
+template<uint WIDTH>
+inline float vector_distance(device const float4 *a, device const float4 *b) {
+    float4 total=0;
+    for(uint j=0;j<WIDTH;j++){
+        float4 delta=a[j]-b[j];
+        total+=delta*delta;
+    }
+    return (total.x+total.y)+(total.z+total.w);
+}
 KERNEL(nearest, float, uint, uint2) {
     float best=INFINITY; uint id=0;
     for(uint c=0;c<p.m;c++) {
-        float v=squared(x+i*p.d,y+c*p.d,p.d);
+        device const float *a=x+i*p.d,*b=y+c*p.d;
+        float v;
+        if(p.d==16) v=vector_distance<4>((device const float4*)a,(device const float4*)b);
+        else if(p.d==8) v=vector_distance<2>((device const float4*)a,(device const float4*)b);
+        else v=squared(a,b,p.d);
         if(v<best){best=v; id=c;}
     }
     out[i]=uint2(id,as_type<uint>(best));
@@ -45,6 +59,14 @@ KERNEL(rank_stripe, float, uint, uint2) {
     for(uint t=0;t<p.k;t++){best[t]=INFINITY;idx[t]=0xffffffffu;}
     for(uint c=lane;c<p.m;c+=p.block){
         float4 s=0; uint j=0;
+        if(p.d==8 || p.d==16){
+            for(;j<p.d;j+=4){
+                float4 a=((device const float4*)x)[(row*p.d+j)/4];
+                float4 b=float4(y[j*p.m+c],y[(j+1)*p.m+c],y[(j+2)*p.m+c],y[(j+3)*p.m+c]);
+                float4 delta=a-b;
+                s+=delta*delta;
+            }
+        }
         for(;j+4<=p.d;j+=4){
             for(uint h=0;h<4;h++){
                 float a=x[row*p.d+j+h]-y[(j+h)*p.m+c]; s[h]+=a*a;
@@ -93,7 +115,7 @@ inline float2 mul2(float2 a,float2 b) {
 }
 inline float2 diff2(float a,float2 b) {return plus2(float2(a,0),-b);}
 
-// Modes: covariance, diagonal scatter, grouped sum, grouped scatter.
+// Modes: covariance, diagonal scatter, grouped sum.
 KERNEL(partials, float2, uint, float2) {
     uint group=i/p.m,h=i%p.m,j=h%p.d,c=h/p.d;
     float2 sum=0;
@@ -101,7 +123,7 @@ KERNEL(partials, float2, uint, float2) {
         if(p.mode>=2 && z[r]!=c) continue;
         float v=x[r*p.d+j];
         if(p.mode==2){sum=plus2(sum,float2(v,0));continue;}
-        float2 a=diff2(v,y[p.mode==3?h:j]);
+        float2 a=diff2(v,y[j]);
         float2 b=p.mode==0?diff2(x[r*p.d+c],y[c]):a;
         sum=plus2(sum,mul2(a,b));
     }
@@ -142,4 +164,76 @@ KERNEL(project, float2, float, float) {
 // Large-k path. Bound the temporary distance slab on the host.
 KERNEL(distance_slab, float, uint, float) {
     out[i]=squared(x+(i/p.m)*p.d,y+(i%p.m)*p.d,p.d);
+}
+
+// Adjacent lanes store adjacent rows. Load four columns per lane.
+KERNEL(transpose4, uint, uint, float) {
+    uint r=i%p.n,j=4*(i/p.n);
+    float4 row=((device const float4*)x)[r*(p.d/4)+j/4];
+    for (uint h=0;h<4;h++) out[(j+h)*p.n+r]=row[h];
+}
+
+// One thread per sample, with packed fitted float32 parameters. Keep close
+// decisions for the CPU's double precision tiebreaker.
+KERNEL(winner, float, uint, uint) {
+    float best=-INFINITY,second=-INFINITY;
+    uint id=0;
+    for(uint c=0;c<p.m;c++){
+        float2 s=float2(y[c],0);
+        for(uint j=0;j<p.d;j++) {
+            uint h=p.m+c*p.d+j;
+            float2 a=diff2(x[i*p.d+j],float2(y[h],0));
+            s=plus2(s,-mul2(mul2(a,a),float2(y[h+p.m*p.d],0)));
+        }
+        if(!isfinite(s.x)){out[i]=0xffffffffu;return;}
+        if(s.x>best){second=best;best=s.x;id=c;}
+        else second=max(second,s.x);
+    }
+    float bound=2.e-6f*(1.f+abs(best)+abs(y[id]));
+    out[i]=(p.m>1 && best-second<=bound)?0xffffffffu:id;
+}
+
+// Each group covers four products for one column and a contiguous tile
+// of rows. Only the lower triangle is consumed by the CPU solvers.
+KERNEL(scatter4, float2, uint, float2) {
+    uint block=i/p.m, h=i%p.m, j=(h%(p.d/4))*4, c=h/(p.d/4);
+    if(j>c){
+        for(uint a=0;a<4;a++)out[i*4+a]=0;
+        return;
+    }
+    float2 t[4]={};
+    for(uint r=block*p.block;r<min((block+1)*p.block,p.n);r++){
+        float2 b=diff2(x[r*p.d+c],y[c]);
+        float4 f=((device const float4*)x)[(r*p.d+j)/4];
+        for(uint a=0;a<4;a++)t[a]=plus2(t[a],mul2(b,diff2(f[a],y[j+a])));
+    }
+    for(uint a=0;a<4;a++)out[i*4+a]=t[a];
+}
+
+// Compact designs can reuse every row's lower triangle across Newton steps.
+KERNEL(products, uint2, uint, float2) {
+    uint r=i/p.m;
+    uint2 cols=y[i%p.m];
+    float a=x[r*p.d+cols.x], b=x[r*p.d+cols.y], h=a*b;
+    out[i]=float2(h,fma(a,b,-h));
+}
+
+// Compute local Gaussian statistics about a nearby point instead of zero.
+// The final merge uses double precision and the between-block correction.
+KERNEL(group_moments, uint, uint, float4) {
+    uint group=i/p.m,h=i%p.m,j=h%p.d,c=h/p.d;
+    float2 s=0,v=0;
+    float anchor=0;
+    uint count=0;
+    for(uint r=group*p.block;r<min(p.n,(group+1)*p.block);r++){
+        if(z[r]!=c) continue;
+        float f=x[r*p.d+j];
+        if(!count) anchor=f;
+        count++;
+        float2 a=diff2(f,float2(anchor,0));
+        s=plus2(s,a);
+        v=plus2(v,mul2(a,a));
+    }
+    out[i*2]=float4(s,v);
+    out[i*2+1]=float4(anchor,float(count),0,0);
 }

@@ -1,6 +1,5 @@
 """Internal Metal operations. No GPU initialization on import."""
 
-import ctypes as ct
 import math
 from functools import lru_cache
 from pathlib import Path
@@ -22,32 +21,32 @@ class MetalError(RuntimeError):
 @lru_cache(maxsize=1)
 def _library():
     with _lock:
-        lib = ct.CDLL(_native.__file__)
-        lib.pm_init.argtypes = [ct.c_char_p, ct.c_char_p]
-        lib.pm_run.argtypes = [
-            ct.c_char_p,
-            ct.c_uint,
-            ct.c_void_p,
-            ct.c_void_p,
-            ct.c_void_p,
-            ct.c_char_p,
-        ]
-        msg = ct.create_string_buffer(2048)
         shader = Path(__file__).with_name("kernels") / "compute.metal"
-        if not lib.pm_init(shader.read_bytes(), msg):
-            return None, msg.value.decode()
-        return lib, ""
+        error = _native.init_metal(shader.read_bytes())
+        return error is None, error
 
 
 def metal_available():
-    return _library()[0] is not None
+    return _library()[0]
 
 
 def _run(
-    name, x, shape, dtype, y=_empty, z=_empty, *, m=0, k=0, block=0, mode=0, lanes=1
+    name,
+    x,
+    shape,
+    dtype,
+    y=_empty,
+    z=_empty,
+    *,
+    m=0,
+    k=0,
+    block=0,
+    mode=0,
+    lanes=1,
+    fit=None,
 ):
-    lib, error = _library()
-    if not lib:
+    ready, error = _library()
+    if not ready:
         raise MetalError(error)
     x, y, z = (np.ascontiguousarray(a) for a in (x, y, z))
     count = math.prod(shape)
@@ -64,31 +63,29 @@ def _run(
         raise MetalError("Metal dispatch exceeds 512 MiB buffer budget")
     out = np.empty(shape, dtype)
     arrays = (x, y, z, out)
-    ptrs = (ct.c_void_p * 4)(*(a.ctypes.data for a in arrays))
-    sizes = (ct.c_size_t * 4)(*(a.nbytes for a in arrays))
-    params = (ct.c_uint * 8)(*x.shape, m, k, block, mode, 0, 0)
-    msg = ct.create_string_buffer(2048)
-    if not lib.pm_run(name.encode(), threads, params, ptrs, sizes, msg):
-        raise MetalError(msg.value.decode())
+    error = _native.submit(
+        name.encode(), threads, *x.shape, m, k, block, mode, arrays, fit
+    )
+    if error:
+        raise MetalError(error)
     return out
 
 
 def _split(a):
-    a = np.asarray(a, np.float64)
-    high = a.astype(np.float32)
-    if not np.isfinite(high).all():
+    pairs = _native.pack_pairs(np.ascontiguousarray(a, dtype=float).reshape(-1))
+    if pairs is None:
         raise MetalError("Parameters outside Metal numeric range")
-    return np.stack((high, (a - high).astype(np.float32)), axis=-1)
+    return pairs
 
 
 def _join(a):
-    v = a[..., 0].astype(float) + a[..., 1]
+    v = _native.reduce_pairs(a.reshape(1, -1, 2)).reshape(a.shape[:-1])
     if not np.isfinite(v).all():
         raise MetalError("Nonfinite Metal reduction")
     return v
 
 
-def assign(x, centers):
+def assign(x, centers, fit=None):
     if centers.ndim != 2 or centers.shape[1] != x.shape[1] or not len(centers):
         raise ValueError("Invalid centers")
     out = _run(
@@ -98,6 +95,7 @@ def assign(x, centers):
         np.uint32,
         np.asarray(centers, np.float32),
         m=len(centers),
+        fit=fit,
         lanes=2,
     )
     return out[:, 0].copy(), out[:, 1].view(np.float32).copy()
@@ -124,6 +122,8 @@ def spanning(x):
 
 
 def store(x):
+    if x.shape[1] % 4 == 0:
+        return _run("transpose4", x, x.shape[::-1], np.float32, lanes=4).T
     return _run("transpose_rows", x, x.shape[::-1], np.float32).T
 
 
@@ -143,7 +143,9 @@ def topk(x, train, k):
             slab = _run("distance_slab", q, (len(q), m), np.float32, train, m=m)
             out[i : i + batch] = np.argsort(slab, axis=1, kind="stable")[:, :k]
         return out
-    stripes = min(m, 128, max(1, 65536 // n), max(1, 2**21 // (n * k)))
+    stripes = min(
+        m, 16 if m <= 2048 else 64, max(1, 65536 // n), max(1, 2**21 // (n * k))
+    )
     buf = _run(
         "rank_stripe",
         x,
@@ -165,6 +167,15 @@ def bin_features(x, cuts):
 
 
 def walks(x, trees):
+    if len(trees) == 1:
+        t = trees[0]
+        if t.ndim != 2 or t.shape[1] != 4 or not 0 < len(t) < 2**24:
+            raise ValueError("Invalid tree dimensions")
+        bounds = np.array([0, len(t)], np.uint32)
+        ids = _run("traverse", x, (1, len(x)), np.uint32, t.astype(np.float32), bounds)
+        if ids.max() >= len(t):
+            raise ValueError("Invalid tree traversal")
+        return t[ids, 1]
     if not trees or any(t.ndim != 2 or t.shape[1] != 4 or not len(t) for t in trees):
         raise ValueError("Invalid trees")
     if max(map(len, trees)) >= 2**24:
@@ -181,7 +192,10 @@ def walks(x, trees):
 
 def _partials(x, width, mode, mean=None, ids=_empty):
     n, d = x.shape
-    block = max(128, (n * width + 2**22 - 1) // 2**22)
+    block = max(
+        16 if n <= 2048 else (192 if mode == 0 else 64),
+        (n * width + 2**22 - 1) // 2**22,
+    )
     parts = (n + block - 1) // block
     if width > 2**24 or block > 2**30:
         raise MetalError("Reduction exceeds Metal workspace")
@@ -189,27 +203,30 @@ def _partials(x, width, mode, mean=None, ids=_empty):
         raise ValueError("Invalid class ids")
     if mode != 2 and np.size(mean) != (d if mode == 0 else width):
         raise ValueError("Invalid centers")
+    tiled = mode == 0 and d % 4 == 0
     a = _run(
-        "partials",
+        "scatter4" if tiled else "partials",
         x,
         (parts, width, 2),
         np.float32,
         _empty if mean is None else _split(mean),
         ids,
-        m=width,
+        m=width // 4 if tiled else width,
         mode=mode,
         block=block,
-        lanes=2,
+        lanes=8 if tiled else 2,
     )
-    return _join(a).sum(axis=0)
+    totals = _native.reduce_pairs(a)
+    if not np.isfinite(totals).all():
+        raise MetalError("Nonfinite Metal reduction")
+    return totals
 
 
 def stats(x, cov):
-    _native.check(x)
     n, d = x.shape
     if cov and d > 16384:
         raise ValueError("Covariance is limited to 16384 features")
-    mean = x.mean(axis=0, dtype=float)
+    mean = _native.means(x)
     if cov:
         return np.concatenate((mean, _partials(x, d * d, 0, mean)))
     var = _partials(x, d, 1, mean) / n
@@ -220,11 +237,21 @@ def grouped(x, ids, k):
     n, d = x.shape
     if not 0 < k <= n or k * d > 16777216 or ids.max() >= k:
         raise ValueError("Invalid group dimensions")
-    count = np.bincount(ids, minlength=k)
-    sums = _partials(x, k * d, 2, ids=ids).reshape(k, d)
-    mean = sums / np.maximum(count[:, None], 1)
-    scatter = _partials(x, k * d, 3, mean, ids).reshape(k, d)
-    return mean, scatter, count.astype(float)
+    block = 32 if n <= 2048 else 128
+    parts = (n + block - 1) // block
+    blocks = _run(
+        "group_moments",
+        x,
+        (parts, k, d, 8),
+        np.float32,
+        z=ids,
+        m=k * d,
+        block=block,
+        lanes=8,
+    )
+    if not np.isfinite(blocks).all():
+        raise MetalError("Nonfinite grouped moments")
+    return _native.gaussian_merge(blocks)
 
 
 def centers(x, ids, k):
@@ -261,7 +288,7 @@ def transform(x, mean, scale, weights):
     return out
 
 
-def linear(x, w, b, check=True):
+def linear(x, w, b, check=True, fit=None):
     if check:
         _native.check(x)
     k = 1 if w.ndim == 1 else len(w)
@@ -269,14 +296,46 @@ def linear(x, w, b, check=True):
         raise ValueError("Invalid coefficients")
     v = _join(
         _run(
-            "affine", x, (len(x), k, 2), np.float32, _split(w), _split(b), m=k, lanes=2
+            "affine",
+            x,
+            (len(x), k, 2),
+            np.float32,
+            _split(w),
+            _split(b),
+            m=k,
+            lanes=2,
+            fit=fit,
         )
     )
     return v[:, 0] if w.ndim == 1 else v
 
 
-def loss(x, y, w, buf, hinge, derivatives):
-    logits = linear(x, w[:-1], w[-1], False)
+@lru_cache(maxsize=16)
+def _triangle(d):
+    return np.stack(np.tril_indices(d), axis=1).astype(np.uint32)
+
+
+def loss(x, y, w, buf, hinge, derivatives, trial):
+    n, d = x.shape
+    if d <= 32 and n * d * d <= 262144:
+        # Reuse one GPU product expansion for all subsequent iterations.
+        if not trial:
+            cols = _triangle(d)
+            products = _run(
+                "products", x, (n, len(cols), 2), np.float32, cols, m=len(cols), lanes=2
+            )
+            trial.append(products)
+        return _native.loss(x, y, w, buf, hinge, derivatives, None, trial[0])
+    # The accepted line-search point becomes the next Newton iterate.
+    # This private one-entry workspace is scoped to a single binary fit.
+    if not trial:
+        trial.append(_native.FitBuffer())
+    if derivatives and len(trial) == 3 and np.array_equal(w, trial[1]):
+        logits = trial[2]
+    else:
+        logits = linear(x, w[:-1], w[-1], False, trial[0])
+    if not derivatives:
+        trial[1:] = [w.copy(), logits]
     return _native.loss(x, y, w, buf, hinge, derivatives, logits)
 
 
@@ -302,12 +361,8 @@ def gaussian(x, mean, precision, prior):
 def bayes(x, p, k):
     if p.shape != (k * (1 + 2 * x.shape[1]),):
         raise ValueError("Invalid Gaussian parameters")
-    means, precision = p[k:].reshape(2, k, -1)
-    scores = gaussian(x, means, precision, p[:k])
-    ids = scores.argmax(axis=1)
-    if k > 1:
-        top = np.partition(scores, -2, axis=1)[:, -2:]
-        close = top[:, 1] - top[:, 0] <= 1e-9 * (1 + np.abs(top).max(axis=1))
-        if close.any():
-            ids[close] = _native.bayes(x[close], p, k)
+    ids = _run("winner", x, (len(x),), np.uint32, np.asarray(p, np.float32), m=k)
+    if ids.max() >= k:
+        close = ids >= k
+        ids[close] = _native.bayes(x[close], p, k)
     return ids

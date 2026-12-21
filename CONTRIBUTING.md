@@ -52,3 +52,24 @@ Run the tests on a Mac with an accessible Metal device before release.
 Hardware tests skip when no GPU is available, including on some hosted
 runners. Verify `python -c "import pyrust_ml as p; assert p.metal_available()"`
 first. The full benchmark requires a GPU and checks each backend against CPU.
+
+### Metal buffer lifetime
+
+Keep command completion and readback inside the timed public call. The
+shared event belongs to one scratch set. The pool lends that set to a
+single dispatch until the event signals or the command has completed.
+Tests cover concurrent requests, mutation between calls and independent
+outputs. Each call uploads its own input unless it receives a private
+`FitBuffer` for an iterative solver. Keep that object local to the fit.
+Never reuse it across independent calls, even for the same array address.
+
+For parity checks, exercise compact and large Newton designs, feature
+counts with and without SIMD tails, repeated fits, tied labels, and
+Gaussian blocks containing only one class. Compare discrete labels exactly.
+Include forced Metal and CPU timings alongside auto, and report changes
+in measured time separately from changes in wins against scikit-learn.
+
+To regenerate the [Metal release comparison](benchmarks/METAL.md), run
+`python benchmarks/compare_releases.py` after the benchmark in a clone
+that contains the v0.1.1 tag. The script pairs rows by estimator and
+dimensions, then compares each release to its own scikit-learn timings.

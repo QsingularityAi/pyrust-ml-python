@@ -2,11 +2,51 @@
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
 #include <stdio.h>
+#include <mach/mach_time.h>
+#include <pthread.h>
 #define API __attribute__((visibility("default")))
 static id<MTLDevice> device;
 static id<MTLCommandQueue> queue;
 static id<MTLLibrary> library;
 static NSMutableDictionary *pipelines;
+
+// One bounded scratch set per concurrent dispatch. Cache at most two idle sets.
+// Output is copied to NumPy before recycling. An input address is never a cache key.
+typedef struct {
+    id<MTLBuffer> buffers[4];
+    id<MTLSharedEvent> event;
+    uint64_t ticket;
+} Scratch;
+static pthread_mutex_t pool_lock = PTHREAD_MUTEX_INITIALIZER;
+static Scratch pool[2];
+static unsigned available;
+
+static Scratch acquire(void) {
+    Scratch s = {0};
+    pthread_mutex_lock(&pool_lock);
+    if (available) s=pool[--available];
+    pthread_mutex_unlock(&pool_lock);
+    if (!s.event) s.event=[device newSharedEvent];
+    return s;
+}
+static void recycle(Scratch s) {
+    for(int i=0;i<4;i++) {
+        if (s.buffers[i].length > (8u<<20)) {
+            [s.buffers[i] release];
+            s.buffers[i]=nil;
+        }
+    }
+    pthread_mutex_lock(&pool_lock);
+    if(available<2) {
+        pool[available++]=s;
+        pthread_mutex_unlock(&pool_lock);
+    } else {
+        pthread_mutex_unlock(&pool_lock);
+        for(int i=0;i<4;i++) [s.buffers[i] release];
+        [s.event release];
+    }
+}
+static uint64_t spin_ticks;
 
 static int fail(char *msg, NSError *error, const char *reason) {
     snprintf(msg, 2048, "%s %s", reason, error ? error.localizedDescription.UTF8String : "");
@@ -30,13 +70,21 @@ API int pm_init(const char *source, char *msg) {
                                       options:options error:&error];
         [options release];
         if (!library) return fail(msg, error, "Metal compile error");
+        mach_timebase_info_data_t tb;
+        mach_timebase_info(&tb);
+        spin_ticks=350000ULL*tb.denom/tb.numer;
         pipelines = [[NSMutableDictionary alloc] init];
         return 1;
     }
 }
 
+// Owned by one fit, never attached to a fitted model or an input pointer.
+void pm_release(void *buffer) {
+    [(id<MTLBuffer>)buffer release];
+}
+
 API int pm_run(const char *name, unsigned threads, const unsigned *params,
-               void **ptrs, size_t *sizes, char *msg) {
+               void **ptrs, size_t *sizes, char *msg, void **resident) {
     @autoreleasepool {
         if (!library || !threads) return fail(msg, nil, "Invalid Metal dispatch");
         NSString *key = [NSString stringWithUTF8String:name];
@@ -59,28 +107,53 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
         if (!enc) return fail(msg, nil, "Cannot create Metal encoder");
         [enc setComputePipelineState:pipeline];
         [enc setBytes:params length:32 atIndex:0];
-        id<MTLBuffer> out = nil;
-        for (int i=0; i<4; i++) {
-            id<MTLBuffer> b = nil;
-            if (sizes[i] && sizes[i] <= device.maxBufferLength) {
-                b = [[device newBufferWithLength:sizes[i] options:MTLResourceStorageModeShared] autorelease];
+        Scratch s=acquire();
+        for (int i=0;i<4;i++) {
+            if (i==0 && resident) {
+                if (!*resident && sizes[0] && sizes[0]<=device.maxBufferLength)
+                    *resident=[device newBufferWithBytes:ptrs[0] length:sizes[0]
+                                           options:MTLResourceStorageModeShared];
+                id<MTLBuffer> input=(id<MTLBuffer>)*resident;
+                if (!input || input.length!=sizes[0]) {
+                    [enc endEncoding];
+                    recycle(s);
+                    return fail(msg,nil,"Cannot prepare Metal training matrix");
+                }
+                [enc setBuffer:input offset:0 atIndex:1];
+                continue;
             }
-            if (!b) {
+            if (sizes[i]>s.buffers[i].length) {
+                [s.buffers[i] release];
+                s.buffers[i]=nil;
+                if (sizes[i]<=device.maxBufferLength)
+                    s.buffers[i]=[device newBufferWithLength:MAX(4096,sizes[i]) options:MTLResourceStorageModeShared];
+            }
+            if (!s.buffers[i] || !sizes[i]) {
                 [enc endEncoding];
+                recycle(s);
                 return fail(msg, nil, "Cannot allocate Metal buffer");
             }
-            if (i==3) out=b;
-            else memcpy(b.contents,ptrs[i],sizes[i]);
-            [enc setBuffer:b offset:0 atIndex:i+1];
+            if (i<3) memcpy(s.buffers[i].contents,ptrs[i],sizes[i]);
+            [enc setBuffer:s.buffers[i] offset:0 atIndex:i+1];
         }
         [enc dispatchThreads:MTLSizeMake(threads,1,1)
             threadsPerThreadgroup:MTLSizeMake(MIN(256,pipeline.maxTotalThreadsPerThreadgroup),1,1)];
         [enc endEncoding];
+        // A shared event orders host reads after the GPU writes. Bound polling
+        // for larger jobs, then let Metal block the caller until completion.
+        if(s.event) [cmd encodeSignalEvent:s.event value:++s.ticket];
         [cmd commit];
-        [cmd waitUntilCompleted];
-        if (cmd.status != MTLCommandBufferStatusCompleted)
-            return fail(msg,cmd.error,"Metal dispatch failed");
-        memcpy(ptrs[3],out.contents,sizes[3]);
+        uint64_t deadline=mach_absolute_time()+spin_ticks;
+        while(s.event && s.event.signaledValue<s.ticket && mach_absolute_time()<deadline) {}
+        if(!s.event || s.event.signaledValue<s.ticket) {
+            [cmd waitUntilCompleted];
+            if (cmd.status != MTLCommandBufferStatusCompleted) {
+                recycle(s);
+                return fail(msg,cmd.error,"Metal dispatch failed");
+            }
+        }
+        memcpy(ptrs[3],s.buffers[3].contents,sizes[3]);
+        recycle(s);
         return 1;
     }
 }

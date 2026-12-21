@@ -28,6 +28,11 @@ class KMeans(ClusterMixin, Model):
         k = positive(self.n_clusters)
         if k > len(x) or not np.isfinite(self.tol) or self.tol < 0:
             raise ValueError("Invalid cluster count or tolerance")
+        workspace = (
+            _native.FitBuffer()
+            if self.backend != "cpu" and x.nbytes >= 262144
+            else None
+        )
         if isinstance(self.init, str):
             if self.init != "k-means++":
                 raise ValueError("Use k-means++ or provide initial centers")
@@ -37,7 +42,14 @@ class KMeans(ClusterMixin, Model):
             best = np.full(len(x), np.inf)
             for j in range(1, k):
                 _, dist = dispatch(
-                    self, True, "assign", x.size, _native.assign, x, c[j - 1 : j]
+                    self,
+                    True,
+                    "assign",
+                    x.size,
+                    _native.assign,
+                    x,
+                    c[j - 1 : j],
+                    workspace,
                 )
                 np.minimum(best, dist, out=best)
                 total = best.sum()
@@ -47,7 +59,9 @@ class KMeans(ClusterMixin, Model):
             if len(c) != k:
                 raise ValueError("Expected n_clusters initial centers")
         for i in range(positive(self.max_iter)):
-            ids, dist = dispatch(self, True, "assign", x.size * k, _native.assign, x, c)
+            ids, dist = dispatch(
+                self, True, "assign", x.size * k, _native.assign, x, c, workspace
+            )
             new, count = _native.centers(x, ids, k)
             empty = np.flatnonzero(count == 0)
             if len(empty):
@@ -57,9 +71,13 @@ class KMeans(ClusterMixin, Model):
             if change <= self.tol:
                 break
         self.cluster_centers_ = c
-        self.labels_, dist = dispatch(
-            self, True, "assign", x.size * k, _native.assign, x, c
-        )
+        if change == 0:
+            # The exact same centers already produced these labels and distances.
+            self.labels_ = ids
+        else:
+            self.labels_, dist = dispatch(
+                self, True, "assign", x.size * k, _native.assign, x, c, workspace
+            )
         self.inertia_ = float(dist.sum(dtype=float))
         self.n_iter_ = i + 1
         return self

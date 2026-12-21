@@ -112,3 +112,82 @@ class TestMetal(unittest.TestCase):
             np.testing.assert_array_equal(m.labels_, 0)
             m = pm.StandardScaler(backend=backend).fit(x + 1000000)
             self.assertTrue(np.isfinite(m.transform(x + 1000000)).all())
+
+    def test_parallel_dispatch_and_mutation(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        def exercise(seed):
+            rng = np.random.default_rng(seed)
+            d = (7, 8, 16, 19)[seed % 4]
+            x = rng.standard_normal((513 + seed, d), dtype=np.float32)
+            a = pm.StandardScaler(backend="cpu").fit(x)
+            b = pm.StandardScaler(backend="metal").fit(x)
+            prior = b.transform(x)
+            expected = a.transform(x)
+            for _ in range(5):
+                x += np.float32(0.125)
+                result = b.transform(x)
+                np.testing.assert_allclose(result, a.transform(x), rtol=1e-6, atol=2e-6)
+                self.assertFalse(np.shares_memory(result, prior))
+            np.testing.assert_allclose(prior, expected, rtol=1e-6, atol=2e-6)
+
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            list(workers.map(exercise, range(12)))
+
+    def test_gaussian_blocks_and_ties(self):
+        rng = np.random.default_rng(149)
+        x = rng.normal(10000, 0.1, (4099, 8)).astype(np.float32)
+        y = np.arange(len(x)) % 3
+        y[:512] = 0
+        cpu = pm.GaussianNB(backend="cpu").fit(x, y)
+        gpu = pm.GaussianNB(backend="metal").fit(x, y)
+        np.testing.assert_allclose(cpu.theta_, gpu.theta_, rtol=1e-12)
+        np.testing.assert_allclose(cpu.var_, gpu.var_, rtol=1e-8)
+        np.testing.assert_array_equal(cpu.predict(x), gpu.predict(x))
+        tied = np.array([[-1.0], [1.0], [-1.0], [1.0]], dtype=np.float32)
+        gpu.fit(tied, [0, 0, 1, 1])
+        np.testing.assert_array_equal(gpu.predict(tied), np.zeros(4))
+
+    def test_newton_paths_and_layout(self):
+        rng = np.random.default_rng(19)
+        for n, d in ((1025, 8), (5000, 16)):
+            x = rng.standard_normal((n, d), dtype=np.float32)
+            y = (x[:, 0] + 0.1 * rng.standard_normal(n) > 0).astype(int)
+            q = x[::3].copy()
+            q.setflags(write=False)
+            np.testing.assert_array_equal(_metal.store(q), q)
+            for cls in (pm.LinearSVC, pm.LogisticRegression):
+                a = cls(backend="cpu").fit(x, y)
+                b = cls(backend="metal").fit(x, y)
+                np.testing.assert_allclose(a.coef_, b.coef_, rtol=1e-6, atol=1e-8)
+                np.testing.assert_array_equal(a.predict(q), b.predict(q))
+            a = pm.PCA(4, backend="cpu").fit(x)
+            b = pm.PCA(4, backend="metal").fit(x)
+            np.testing.assert_allclose(
+                a.explained_variance_, b.explained_variance_, rtol=1e-7
+            )
+            np.testing.assert_allclose(
+                a.transform(q), b.transform(q), atol=2e-6, rtol=1e-6
+            )
+
+    def test_refit_refreshes_resident_matrix(self):
+        rng = np.random.default_rng(511)
+        x = rng.standard_normal((8192, 8), dtype=np.float32)
+        y = (x[:, 0] > 0).astype(int)
+        for cls, options in (
+            (pm.KMeans, {"n_clusters": 3, "max_iter": 4, "random_state": 4}),
+            (pm.LogisticRegression, {"max_iter": 4}),
+        ):
+            model = cls(**options, backend="metal").fit(x, y)
+            x[:, 0] *= -1
+            model.fit(x, y)
+            fresh = cls(**options, backend="cpu").fit(x, y)
+            np.testing.assert_array_equal(model.predict(x), fresh.predict(x))
+            if cls is pm.KMeans:
+                np.testing.assert_array_equal(
+                    model.cluster_centers_, fresh.cluster_centers_
+                )
+            else:
+                np.testing.assert_allclose(
+                    model.coef_, fresh.coef_, rtol=1e-6, atol=1e-8
+                )

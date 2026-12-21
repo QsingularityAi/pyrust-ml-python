@@ -80,19 +80,25 @@ class _LinearClassifier(ClassifierMixin, Model):
             w = np.zeros(q)
             signs = np.where(ids == c, 1.0, -1.0)
 
+            trial = []
+
+            def cpu_loss(x, y, w, buf, hinge, derivatives, trial):
+                return _native.loss(x, y, w, buf, hinge, derivatives)
+
             def evaluate(w, derivatives):
                 obj = dispatch(
                     self,
                     True,
                     "loss",
                     x.size,
-                    _native.loss,
+                    cpu_loss,
                     x,
                     signs,
                     w,
                     buf,
                     self._hinge,
                     derivatives,
+                    trial,
                 )
                 return obj + 0.5 * np.dot(w * penalty, w)
 

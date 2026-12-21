@@ -70,7 +70,7 @@ def transform(const float[:,::1] x, const double[::1] mean,
     status(ok)
     return out
 
-def assign(const float[:,::1] x,const float[:,::1] centers):
+def assign(const float[:,::1] x,const float[:,::1] centers,fit=None):
     shape(x)
     shape(centers)
     if x.shape[1]!=centers.shape[1]:
@@ -166,21 +166,26 @@ def spanning(const float[:,::1] x, const float[:,::1] matrix=None):
     return edges[:-1],distances[:-1]
 
 cdef extern from "kernels/runtime.h" nogil:
-    double objective(const float*,const double*,const double*,const double*,double*,unsigned,unsigned,int,int)
+    double objective(const float*,const double*,const double*,const double*,const float*,double*,unsigned,unsigned,int,int)
 
 def loss(const float[:,::1] x,const double[::1] y,const double[::1] w,
-         double[:,::1] buf,bint hinge,bint derivatives,const double[::1] logits=None):
+         double[:,::1] buf,bint hinge,bint derivatives,const double[::1] logits=None,const float[:,:,::1] products=None):
     shape(x)
     cdef Py_ssize_t q=x.shape[1]+1
     if q>1025 or w.shape[0]!=q or y.shape[0]!=x.shape[0] or buf.shape[0]!=12 or buf.shape[1]!=q*q+q+1:
         raise ValueError("Invalid Newton workspace or more than 1024 features")
+    cdef const float *prod=NULL
+    if products is not None:
+        if products.shape[0]!=x.shape[0] or products.shape[1]!=q*(q-1)//2 or products.shape[2]!=2:
+            raise ValueError("Invalid Newton products")
+        prod=&products[0,0,0]
     cdef const double *scores_ptr=NULL
     if logits is not None:
         if logits.shape[0]!=x.shape[0]: raise ValueError("Invalid logits")
         scores_ptr=&logits[0]
     cdef double value
     with nogil:
-        value=objective(&x[0,0],&y[0],&w[0],scores_ptr,&buf[0,0],x.shape[0],q-1,hinge,derivatives)
+        value=objective(&x[0,0],&y[0],&w[0],scores_ptr,prod,&buf[0,0],x.shape[0],q-1,hinge,derivatives)
     return value
 
 def grouped(const float[:,::1] x,const unsigned[::1] ids,unsigned k):
@@ -392,3 +397,128 @@ def merge_stripes(const unsigned[:,:,:,::1] candidates, unsigned m):
                     ids[row,h]=idx
             if ids[row,k-1]>=m: raise ValueError("Insufficient candidates")
     return out
+
+from cpython.buffer cimport PyObject_GetBuffer, PyBuffer_Release, PyBUF_SIMPLE, PyBUF_WRITABLE
+from libc.math cimport isfinite
+
+cdef extern from *:
+    """
+    int pm_init(const char *, char *);
+    int pm_run(const char *, unsigned, const unsigned *, void **, size_t *, char *, void **);
+    void pm_release(void *);
+    """
+    int pm_init(const char*,char*) nogil
+    int pm_run(const char*, unsigned, const unsigned*, void**, size_t*, char*, void**) nogil
+    void pm_release(void*) nogil
+
+def init_metal(bytes source):
+    cdef const char* shader=source
+    cdef char msg[2048]
+    cdef int ok
+    with nogil:
+        ok=pm_init(shader,msg)
+    if not ok: return msg.decode()
+
+cdef class FitBuffer:
+    """Scoped copy of a single immutable training matrix."""
+    cdef void *buffer
+    cdef object owner
+    cdef bint busy
+    def __dealloc__(self):
+        if self.buffer!=NULL:
+            pm_release(self.buffer)
+
+def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
+           unsigned m, unsigned k, unsigned block, unsigned mode, tuple arrays, FitBuffer fit=None):
+    """Pin each contiguous array until the command and output copy finish."""
+    cdef Py_buffer views[4]
+    cdef void* ptrs[4]
+    cdef size_t sizes[4]
+    cdef unsigned params[8]
+    cdef int count=0,ok
+    cdef char msg[2048]
+    cdef const char* name=kernel
+    cdef void **resident=NULL
+    if len(arrays)!=4: raise ValueError("Expected four buffers")
+    params[:]=[n,d,m,k,block,mode,0,0]
+    if fit is not None:
+        if fit.busy or (fit.owner is not None and fit.owner is not arrays[0]):
+            raise ValueError("Training buffer belongs to another fit")
+        fit.busy=True
+        fit.owner=arrays[0]
+        resident=&fit.buffer
+    try:
+        for i in range(4):
+            PyObject_GetBuffer(arrays[i],&views[i],PyBUF_WRITABLE if i==3 else PyBUF_SIMPLE)
+            count+=1
+            ptrs[i]=views[i].buf
+            sizes[i]=views[i].len
+        with nogil:
+            ok=pm_run(name,threads,params,ptrs,sizes,msg,resident)
+        if not ok: return msg.decode()
+    finally:
+        if fit is not None: fit.busy=False
+        for i in range(count):
+            PyBuffer_Release(&views[i])
+
+cdef extern from "kernels/runtime.h" nogil:
+    int metal_means(const float*,double*,unsigned,unsigned,float)
+
+def means(const float[:,::1] x):
+    shape(x)
+    cdef unsigned n=x.shape[0],d=x.shape[1]
+    result=np.empty(d,np.float64)
+    cdef double[::1] out=result
+    cdef int ok
+    with nogil:
+        ok=metal_means(&x[0,0],&out[0],n,d,sqrt(3e38/d)/2)
+    status(ok)
+    return result
+
+def pack_pairs(const double[::1] values):
+    cdef Py_ssize_t i,n=values.shape[0]
+    out=np.empty((n,2),np.float32)
+    cdef float[:,::1] pairs=out
+    cdef float hi
+    for i in range(n):
+        hi=<float>values[i]
+        if not isfinite(hi): return None
+        pairs[i,0]=hi
+        pairs[i,1]=<float>(values[i]-hi)
+    return out
+
+def reduce_pairs(const float[:,:,::1] pairs):
+    """Merge split floats into double totals without temporary matrices."""
+    cdef Py_ssize_t i,j,n=pairs.shape[0],d=pairs.shape[1]
+    if pairs.shape[2]!=2: raise ValueError("Expected pairs")
+    out=np.zeros(d,np.float64)
+    cdef double[::1] totals=out
+    with nogil:
+        for i in range(n):
+            for j in range(d):
+                totals[j]+=(<double>pairs[i,j,0])+pairs[i,j,1]
+    return out
+
+def gaussian_merge(const float[:,:,:,::1] parts):
+    cdef Py_ssize_t n=parts.shape[0],k=parts.shape[1],d=parts.shape[2],i,c,j
+    if parts.shape[3]!=8 or not d: raise ValueError("Invalid moment blocks")
+    means=np.zeros((k,d))
+    scatter=np.zeros_like(means)
+    counts=np.zeros(k)
+    cdef double[:,::1] mu=means,ss=scatter
+    cdef double[::1] count=counts
+    cdef double m,s,v,weight,delta
+    with nogil:
+        for i in range(n):
+            for c in range(k):
+                m=parts[i,c,0,5]
+                if not m: continue
+                weight=m/(m+count[c])
+                for j in range(d):
+                    s=(<double>parts[i,c,j,0])+parts[i,c,j,1]
+                    v=(<double>parts[i,c,j,2])+parts[i,c,j,3]
+                    delta=(parts[i,c,j,4]-mu[c,j])+s/m
+                    ss[c,j]+=max(0.,v-s*s/m)+delta*delta*weight*count[c]
+                    mu[c,j]+=delta*weight
+                count[c]+=m
+    return means,scatter,counts

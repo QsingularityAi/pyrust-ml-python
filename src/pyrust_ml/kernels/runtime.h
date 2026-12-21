@@ -180,7 +180,7 @@ static void dbscan(const float*x,unsigned*bits,unsigned*stack,unsigned char*core
 
 // Weighted scatter for a damped Newton step. The last column is the bias.
 // Only the lower triangle is used. Each shard owns its reduction buffer.
-static double objective(const float*x,const double*y,const double*w,const double*logits,double*buffer,
+static double objective(const float*x,const double*y,const double*w,const double*logits,const float*products,double*buffer,
                         unsigned n,unsigned d,int hinge,int derivatives) {
     const size_t q=d+1,stride=q*q+q+1;
     const unsigned parts=partitions(derivatives?(size_t)n*d*d:(size_t)n*d,n);
@@ -206,7 +206,13 @@ static double objective(const float*x,const double*y,const double*w,const double
             for(unsigned j=0;j<=d;j++){
                 double a=j==d?1:r[j];
                 g[j]+=grad*a;
-                for(unsigned k=0;k<=j && k<d;k++) h[j*q+k]+=weight*a*r[k];
+                if(products && j<d) {
+                    const float *values=products+i*d*q+j*(j+1);
+                    for(unsigned k=0;k<=j;k++)
+                        h[j*q+k]+=weight*((double)values[2*k]+values[2*k+1]);
+                } else {
+                    for(unsigned k=0;k<=j && k<d;k++) h[j*q+k]+=weight*a*r[k];
+                }
             }
             h[d*q+d]+=weight;
         }
@@ -267,5 +273,23 @@ static int predict_tree(const float*x,const double*nodes,double*out,
         }
     };
     if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+    return 1;
+}
+
+static int metal_means(const float*x,double*mean,unsigned n,unsigned d,float limit) {
+    if(n<4096 || d>256 || n*d<131072) return column_means(x,mean,n,d,limit);
+    double shards[8*256],*s=shards;
+    int flags[8],*ok=flags;
+    dispatch_apply(8,DISPATCH_APPLY_AUTO,^(size_t b){
+        unsigned lo=b*n/8,hi=(b+1)*n/8;
+        ok[b]=column_means(x+lo*d,s+b*d,hi-lo,d,limit);
+    });
+    memset(mean,0,d*sizeof(double));
+    for(size_t b=0;b<8;b++) {
+        if(!ok[b]) return 0;
+        unsigned count=(b+1)*n/8-b*n/8;
+        for(unsigned j=0;j<d;j++) mean[j]+=s[b*d+j]*count;
+    }
+    for(unsigned j=0;j<d;j++) mean[j]/=n;
     return 1;
 }
