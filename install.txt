@@ -1,0 +1,5 @@
+# Standard CPython on Apple Silicon. NumPy is installed by pip when necessary.
+pyrust-ml @ https://github.com/QsingularityAi/pyrust-ml-python/releases/download/v0.1.0/pyrust_ml-0.1.0-cp311-cp311-macosx_12_0_arm64.whl#sha256=d3d2f4f9055bfc1c1507311eb3416df1fe4247b15c6337a659f563f6b89567a1 ; python_version == "3.11"
+pyrust-ml @ https://github.com/QsingularityAi/pyrust-ml-python/releases/download/v0.1.0/pyrust_ml-0.1.0-cp312-cp312-macosx_12_0_arm64.whl#sha256=6786e627d15d8e8f84f4a46cbda61f81168ea7c6346dc46b745eb4ad5e9ee310 ; python_version == "3.12"
+pyrust-ml @ https://github.com/QsingularityAi/pyrust-ml-python/releases/download/v0.1.0/pyrust_ml-0.1.0-cp313-cp313-macosx_12_0_arm64.whl#sha256=43d63571bde0e948df103e8e6047e5ce44718f3107c5890779c23984716cb2fd ; python_version == "3.13"
+pyrust-ml @ https://github.com/QsingularityAi/pyrust-ml-python/releases/download/v0.1.0/pyrust_ml-0.1.0-cp314-cp314-macosx_12_0_arm64.whl#sha256=90f11c7710181e924b0e8b8eba27f92c16e9d5efa5ab76e7130c13a6224a94db ; python_version == "3.14"

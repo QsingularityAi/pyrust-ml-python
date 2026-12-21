@@ -1,0 +1,264 @@
+#pragma once
+#include <stdint.h>
+#include <float.h>
+#include <stdlib.h>
+#include <dispatch/dispatch.h>
+
+// Lowerings of the two element kernels used by the distance and score loops.
+static inline void kernel_body(size_t n,const float*x,const float*y,float*out) {
+    for(size_t i=0;i<n;i++){float a=x[i]-y[i];out[i]=a*a;}
+}
+static inline void product_body(size_t n,const float*x,const float*y,float*out) {
+    for(size_t i=0;i<n;i++) out[i]=x[i]*y[i];
+}
+#include "nearest.c"
+#include "math.c"
+
+static inline unsigned partitions(size_t work, unsigned n) {
+    return n<128 || work<131072 ? 1 : 12;
+}
+static int transform_rows(const float*x,const double*mean,const double*scale,
+                          const float*w,float*out,unsigned n,unsigned d,unsigned k) {
+    unsigned parts=partitions((size_t)n*d,n);
+    int status[12];
+    int *ok=status;
+    float limit=sqrt(3e38/d)/2;
+    void (^run)(size_t)=^(size_t b) {
+        size_t l=n*b/parts,h=n*(b+1)/parts;
+        ok[b]=scale ? standardize(x+l*d,mean,scale,out+l*d,h-l,d,limit)
+                    : projection(x+l*d,w,mean,out+l*k,h-l,d,k,limit);
+    };
+    if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+    for(unsigned b=0;b<parts;b++) if(!ok[b]) return 0;
+    return 1;
+}
+
+// Merge centered partial sums using the between-shard mean correction.
+static int covariance(const float*x,double*out,unsigned n,unsigned d) {
+    const size_t stride=d+(size_t)d*d;
+    const float limit=sqrt(3e38/d)/2;
+    if(n<2048 || (size_t)n*d*d<1000000 || d>512) return moments(x,out,n,d,limit);
+    double *local=calloc(12*stride,sizeof(double));
+    if(!local) return -1;
+    int status[12],*ok=status;
+    dispatch_apply(12,DISPATCH_APPLY_AUTO,^(size_t b){
+        size_t l=n*b/12,h=n*(b+1)/12;
+        ok[b]=moments(x+l*d,local+b*stride,h-l,d,limit);
+    });
+    memset(out,0,stride*sizeof(double));
+    for(size_t b=0;b<12;b++) {
+        if(!ok[b]) { free(local); return 0; }
+        size_t rows=n*(b+1)/12-n*b/12;
+        for(unsigned j=0;j<d;j++) out[j]+=local[b*stride+j]*rows;
+    }
+    for(unsigned j=0;j<d;j++) out[j]/=n;
+    for(size_t b=0;b<12;b++) {
+        size_t rows=n*(b+1)/12-n*b/12;
+        const double *p=local+b*stride;
+        for(unsigned j=0;j<d;j++) {
+            double delta=(p[j]-out[j])*rows;
+            for(unsigned t=0;t<=j;t++) out[d+j*d+t]+=p[d+j*d+t]+delta*(p[t]-out[t]);
+        }
+    }
+    free(local);
+    return 1;
+}
+
+static int neighbors(const float*x,const float*train,unsigned*out,unsigned n,
+                     unsigned m,unsigned d,unsigned k) {
+    unsigned parts=partitions((size_t)n*m*d,n);
+    float *scratch=malloc((size_t)parts*k*sizeof(float));
+    if(!scratch) return 0;
+    void (^run)(size_t)=^(size_t b){
+        size_t l=n*b/parts,h=n*(b+1)/parts;
+        knn(x+l*d,train,out+l*k,scratch+b*k,h-l,m,d,k);
+    };
+    if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+    free(scratch);
+    return 1;
+}
+
+static void assign_rows(const float*x,const float*c,unsigned*ids,float*dist,
+                        unsigned n,unsigned d,unsigned k) {
+    unsigned parts=partitions((size_t)n*d*k,n);
+    void (^run)(size_t)=^(size_t b){
+        for(size_t i=n*b/parts;i<n*(b+1)/parts;i++) {
+            float best=FLT_MAX;
+            unsigned idx=0;
+            for(unsigned t=0;t<k;t++) {
+                float s=distance2(x+i*d,c+t*d,d);
+                if(s<best) { best=s; idx=t; }
+            }
+            ids[i]=idx;dist[i]=best;
+        }
+    };
+    if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+}
+// Binary GaussianNB. Keep one class per NEON lane and four independent
+// row accumulators. Each score uses the scalar feature order and doubles.
+static inline __attribute__((always_inline)) size_t bayes_binary(
+        const float *x,const float *p,unsigned *out,size_t n,unsigned d) {
+    const float64x2_t prior=vcvt_f64_f32(vld1_f32(p));
+    const float *mean=p+2,*precision=mean+2*d;
+    size_t i=0;
+    for(;i+4<=n;i+=4,x+=4*d) {
+        float64x2_t score[4]={prior,prior,prior,prior};
+        for(unsigned j=0;j<d;j++) {
+            float64x2_t mu={mean[j],mean[d+j]};
+            float64x2_t factor={precision[j],precision[d+j]};
+            #pragma clang loop unroll(full)
+            for(unsigned r=0;r<4;r++) {
+                float64x2_t a=vdupq_n_f64(x[r*d+j])-mu;
+                score[r]-=a*a*factor;
+            }
+        }
+        // Equal scores retain the first class, just like the scalar path.
+        for(unsigned r=0;r<4;r++) out[i+r]=score[r][1]>score[r][0];
+    }
+    return i;
+}
+
+static void classify(const float*x,const float*p,unsigned*out,unsigned n,unsigned d,unsigned k) {
+        size_t kd=(size_t)k*d;
+        size_t start=0;
+        if(k==2) {
+            if(d==8) start=bayes_binary(x,p,out,n,8);
+            else if(d==16) start=bayes_binary(x,p,out,n,16);
+            else start=bayes_binary(x,p,out,n,d);
+        }
+        for(size_t i=start;i<n;i++) {
+            double best=-INFINITY;
+            out[i]=0;
+            for(unsigned c=0;c<k;c++) {
+                double s=p[c];
+                for(unsigned j=0;j<d;j++) {
+                    size_t h=k+c*d+j;
+                    double a=(double)x[i*d+j]-p[h];
+                    s-=a*a*p[h+kd];
+                }
+                if(s>best) {best=s;out[i]=c;}
+            }
+        }
+}
+static void dbscan(const float*x,unsigned*bits,unsigned*stack,unsigned char*core,
+                   int*out,unsigned n,unsigned d,unsigned k,float m) {
+        const size_t words=(n+31)/32;
+        if(n<256) radius_graph(x,bits,n,d,m);
+        else dispatch_apply(32,DISPATCH_APPLY_AUTO,^(size_t b){
+            unsigned lo=n*b/32,hi=n*(b+1)/32;
+            radius_rows(x+lo*d,x,bits+lo*words,hi-lo,n,d,m);
+        });
+        for(size_t i=0;i<n;i++) {
+            unsigned count=0;
+            for(size_t j=0;j<words && count<k;j++) count+=__builtin_popcount(bits[i*words+j]);
+            core[i]=count>=k;
+            out[i]=-1;
+        }
+        // Expand directly from the graph in ascending bit order. Assign each
+        // point before pushing so even dense neighborhoods fit an n-item stack.
+        int label=0;
+        for(unsigned i=0;i<n;i++) if(out[i]<0 && core[i]) {
+            unsigned top=1;
+            stack[0]=i;
+            out[i]=label;
+            while(top) {
+                const unsigned *row=bits+stack[--top]*words;
+                for(unsigned j=0;j<words;j++) {
+                    for(unsigned mask=row[j];mask;mask&=mask-1) {
+                        unsigned id=j*32+__builtin_ctz(mask);
+                        if(out[id]<0) {
+                            out[id]=label;
+                            if(core[id]) stack[top++]=id;
+                        }
+                    }
+                }
+            }
+            label++;
+        }
+}
+
+// Weighted scatter for a damped Newton step. The last column is the bias.
+// Only the lower triangle is used. Each shard owns its reduction buffer.
+static double objective(const float*x,const double*y,const double*w,double*buffer,
+                        unsigned n,unsigned d,int hinge,int derivatives) {
+    const size_t q=d+1,stride=q*q+q+1;
+    const unsigned parts=partitions(derivatives?(size_t)n*d*d:(size_t)n*d,n);
+    void (^run)(size_t)=^(size_t b){
+        double *g=buffer+b*stride,*h=g+q,loss=0;
+        if(derivatives) memset(g,0,(stride-1)*sizeof(double));
+        for(size_t i=n*b/parts;i<n*(b+1)/parts;i++){
+            const float *r=x+i*d;
+            double z=w[d];
+            for(unsigned j=0;j<d;j++) z+=r[j]*w[j];
+            double margin=y[i]*z,grad,weight;
+            if(hinge) {
+                if(margin>=1) continue;
+                loss+=(1-margin)*(1-margin);
+                grad=2*(margin-1)*y[i]; weight=2;
+            } else {
+                double t=exp(-fabs(margin));
+                loss+=log1p(t)+fmax(0,-margin);
+                double p=(margin<0?1:t)/(1+t);
+                grad=-p*y[i]; weight=t/((1+t)*(1+t));
+            }
+            if(!derivatives) continue;
+            for(unsigned j=0;j<=d;j++){
+                double a=j==d?1:r[j];
+                g[j]+=grad*a;
+                for(unsigned k=0;k<=j && k<d;k++) h[j*q+k]+=weight*a*r[k];
+            }
+            h[d*q+d]+=weight;
+        }
+        g[stride-1]=loss;
+    };
+    if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+    for(unsigned b=1;b<parts;b++)
+        for(size_t j=derivatives?0:stride-1;j<stride;j++) buffer[j]+=buffer[b*stride+j];
+    return buffer[stride-1];
+}
+
+static void linear_predict(const float*x,const double*w,double bias,double*out,unsigned n,unsigned d) {
+    unsigned parts=partitions((size_t)n*d,n);
+    void (^run)(size_t)=^(size_t b){
+        for(size_t i=n*b/parts;i<n*(b+1)/parts;i++) {
+            const float *r=x+i*d;
+            float64x2_t a=vdupq_n_f64(0),c=a;
+            unsigned j=0;
+            for(;j+4<=d;j+=4) {
+                float32x4_t v=vld1q_f32(r+j);
+                a+=vcvt_f64_f32(vget_low_f32(v))*vld1q_f64(w+j);
+                c+=vcvt_f64_f32(vget_high_f32(v))*vld1q_f64(w+j+2);
+            }
+            double sum=vaddvq_f64(a+c);
+            for(;j<d;j++) sum+=r[j]*w[j];
+            out[i]=sum+bias;
+        }
+    };
+    if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+}
+
+// Each subtree follows forward offsets. Validate the layout once per call
+// instead of converting and bounds-checking every index in the hot loop.
+static int predict_tree(const float*x,const double*nodes,double*out,
+                        unsigned n,unsigned d,size_t count) {
+    if(!count) return 0;
+    for(size_t h=0;h<count;h++) {
+        const double *p=nodes+4*h;
+        if(p[0]==-1) continue;
+        if(!(p[0]>=0 && p[0]<d && p[0]==floor(p[0]))) return 0;
+        for(int j=2;j<4;j++)
+            if(!(p[j]>h && p[j]<count && p[j]==floor(p[j]))) return 0;
+    }
+    const unsigned parts=n>=4096?8:1;
+    void (^run)(size_t)=^(size_t b) {
+        for(size_t i=n*b/parts;i<n*(b+1)/parts;i++) {
+            const float *row=x+i*d;
+            const double *p=nodes;
+            while(p[0]>=0)
+                p=nodes+4*(size_t)p[2+(row[(unsigned)p[0]]>p[1])];
+            out[i]=p[1];
+        }
+    };
+    if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+    return 1;
+}

@@ -1,0 +1,12 @@
+name: pyrust-ml
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pip
+  - numpy
+  - pandas
+  - jupyterlab
+  - ipykernel
+  - pip:
+    - -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.0/install.txt

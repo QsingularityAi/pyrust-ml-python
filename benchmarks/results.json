@@ -1,0 +1,624 @@
+{
+  "environment": {
+    "platform": "macOS-27.4-arm64-arm-64bit-Mach-O",
+    "python": "3.13.12",
+    "numpy": "2.5.5",
+    "sklearn": "1.10.0",
+    "pyrust": "0.1.0",
+    "cpu": "Apple M4 Pro"
+  },
+  "results": [
+    {
+      "name": "LinearRegression",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 0.064542,
+        "predict": 0.003875,
+        "quality": 0.999999999999998
+      },
+      "sklearn": {
+        "fit": 0.238416,
+        "predict": 0.040084,
+        "quality": 1.0
+      }
+    },
+    {
+      "name": "LogisticRegression",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.451458,
+        "predict": 0.006709,
+        "quality": 0.98828125
+      },
+      "sklearn": {
+        "fit": 0.863167,
+        "predict": 0.062,
+        "quality": 0.98828125
+      }
+    },
+    {
+      "name": "LinearSVC",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.324084,
+        "predict": 0.006125,
+        "quality": 0.9921875
+      },
+      "sklearn": {
+        "fit": 0.463958,
+        "predict": 0.058375,
+        "quality": 0.9921875
+      }
+    },
+    {
+      "name": "GaussianNB",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.029208,
+        "predict": 0.006375,
+        "quality": 0.9140625
+      },
+      "sklearn": {
+        "fit": 0.288542,
+        "predict": 0.071,
+        "quality": 0.9140625
+      }
+    },
+    {
+      "name": "KNeighborsClassifier",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.011209,
+        "predict": 0.389875,
+        "quality": 0.81640625
+      },
+      "sklearn": {
+        "fit": 0.289208,
+        "predict": 1.142708,
+        "quality": 0.81640625
+      }
+    },
+    {
+      "name": "KNeighborsRegressor",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 0.010417,
+        "predict": 0.312708,
+        "quality": 0.7480872049834058
+      },
+      "sklearn": {
+        "fit": 0.194208,
+        "predict": 0.838375,
+        "quality": 0.7480871677398682
+      }
+    },
+    {
+      "name": "NearestCentroid",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.018291,
+        "predict": 0.007625,
+        "quality": 0.90234375
+      },
+      "sklearn": {
+        "fit": 0.32225,
+        "predict": 0.259125,
+        "quality": 0.90234375
+      }
+    },
+    {
+      "name": "DecisionTreeClassifier",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.65375,
+        "predict": 0.019667,
+        "quality": 0.923828125
+      },
+      "sklearn": {
+        "fit": 2.001584,
+        "predict": 0.058541,
+        "quality": 0.919921875
+      }
+    },
+    {
+      "name": "DecisionTreeRegressor",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 1.569958,
+        "predict": 0.020708,
+        "quality": 0.939126194756806
+      },
+      "sklearn": {
+        "fit": 2.109375,
+        "predict": 0.059459,
+        "quality": 0.9377215114609971
+      }
+    },
+    {
+      "name": "GradientBoostingClassifier",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 2.669584,
+        "predict": 0.075459,
+        "quality": 0.921875
+      },
+      "sklearn": {
+        "fit": 22.135042,
+        "predict": 0.205625,
+        "quality": 0.919921875
+      }
+    },
+    {
+      "name": "GradientBoostingRegressor",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 2.548666,
+        "predict": 0.067791,
+        "quality": 0.9041526622436814
+      },
+      "sklearn": {
+        "fit": 20.615084,
+        "predict": 0.20225,
+        "quality": 0.9073030673228656
+      }
+    },
+    {
+      "name": "RandomForestClassifier",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 8.407875,
+        "predict": 0.447375,
+        "quality": 0.93359375
+      },
+      "sklearn": {
+        "fit": 10.187833,
+        "predict": 0.600917,
+        "quality": 0.939453125
+      }
+    },
+    {
+      "name": "RandomForestRegressor",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 20.636542,
+        "predict": 0.232875,
+        "quality": 0.9729530103510861
+      },
+      "sklearn": {
+        "fit": 21.807416,
+        "predict": 0.941667,
+        "quality": 0.9754806099122223
+      }
+    },
+    {
+      "name": "PCA",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "max abs error vs reference",
+      "pyrust": {
+        "fit": 0.034875,
+        "predict": 0.005958,
+        "quality": 1.430511474609375e-06
+      },
+      "sklearn": {
+        "fit": 0.148208,
+        "predict": 0.048083,
+        "quality": 0.0
+      }
+    },
+    {
+      "name": "StandardScaler",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "max abs error vs reference",
+      "pyrust": {
+        "fit": 0.016375,
+        "predict": 0.005708,
+        "quality": 2.384185791015625e-07
+      },
+      "sklearn": {
+        "fit": 0.213792,
+        "predict": 0.058292,
+        "quality": 0.0
+      }
+    },
+    {
+      "name": "AgglomerativeClustering",
+      "n": 512,
+      "m": 0,
+      "d": 6,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 0.347833,
+        "predict": null,
+        "quality": 1.0
+      },
+      "sklearn": {
+        "fit": 0.789416,
+        "predict": null,
+        "quality": 1.0
+      }
+    },
+    {
+      "name": "DBSCAN",
+      "n": 512,
+      "m": 0,
+      "d": 6,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 0.180667,
+        "predict": null,
+        "quality": 1.0
+      },
+      "sklearn": {
+        "fit": 0.871958,
+        "predict": null,
+        "quality": 1.0
+      }
+    },
+    {
+      "name": "KMeans",
+      "n": 1024,
+      "m": 512,
+      "d": 8,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 0.08475,
+        "predict": 0.00975,
+        "quality": 1.0
+      },
+      "sklearn": {
+        "fit": 0.568167,
+        "predict": 0.10875,
+        "quality": 1.0
+      }
+    },
+    {
+      "name": "LinearRegression",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 0.70025,
+        "predict": 0.115459,
+        "quality": 0.999999999999998
+      },
+      "sklearn": {
+        "fit": 8.447375,
+        "predict": 0.16075,
+        "quality": 1.0
+      }
+    },
+    {
+      "name": "LogisticRegression",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 13.958041,
+        "predict": 0.128541,
+        "quality": 0.998779296875
+      },
+      "sklearn": {
+        "fit": 20.057167,
+        "predict": 0.237416,
+        "quality": 0.99884033203125
+      }
+    },
+    {
+      "name": "LinearSVC",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 6.131708,
+        "predict": 0.115125,
+        "quality": 0.9989013671875
+      },
+      "sklearn": {
+        "fit": 34.298458,
+        "predict": 0.485958,
+        "quality": 0.9989013671875
+      }
+    },
+    {
+      "name": "GaussianNB",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.94275,
+        "predict": 0.210084,
+        "quality": 0.93304443359375
+      },
+      "sklearn": {
+        "fit": 4.675,
+        "predict": 1.080583,
+        "quality": 0.93304443359375
+      }
+    },
+    {
+      "name": "KNeighborsClassifier",
+      "n": 16384,
+      "m": 2048,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.127458,
+        "predict": 7.228875,
+        "quality": 0.84326171875
+      },
+      "sklearn": {
+        "fit": 0.604209,
+        "predict": 11.141666,
+        "quality": 0.84326171875
+      }
+    },
+    {
+      "name": "KNeighborsRegressor",
+      "n": 16384,
+      "m": 2048,
+      "d": 16,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 0.136917,
+        "predict": 7.35,
+        "quality": 0.7608910612860187
+      },
+      "sklearn": {
+        "fit": 0.240583,
+        "predict": 11.193125,
+        "quality": 0.7608910799026489
+      }
+    },
+    {
+      "name": "NearestCentroid",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 0.383125,
+        "predict": 0.140667,
+        "quality": 0.991943359375
+      },
+      "sklearn": {
+        "fit": 6.76525,
+        "predict": 0.924209,
+        "quality": 0.991943359375
+      }
+    },
+    {
+      "name": "DecisionTreeClassifier",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 32.703792,
+        "predict": 0.460416,
+        "quality": 0.97119140625
+      },
+      "sklearn": {
+        "fit": 446.705042,
+        "predict": 0.866792,
+        "quality": 0.9688720703125
+      }
+    },
+    {
+      "name": "DecisionTreeRegressor",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 32.517042,
+        "predict": 0.203791,
+        "quality": 0.9673468192514578
+      },
+      "sklearn": {
+        "fit": 409.151875,
+        "predict": 1.054875,
+        "quality": 0.966722799117145
+      }
+    },
+    {
+      "name": "GradientBoostingClassifier",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 130.634916,
+        "predict": 1.110834,
+        "quality": 0.93212890625
+      },
+      "sklearn": {
+        "fit": 3817.198292,
+        "predict": 4.040542,
+        "quality": 0.93194580078125
+      }
+    },
+    {
+      "name": "GradientBoostingRegressor",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 131.11475,
+        "predict": 1.2555,
+        "quality": 0.9072677024962045
+      },
+      "sklearn": {
+        "fit": 3856.066958,
+        "predict": 3.901209,
+        "quality": 0.9073964428531082
+      }
+    },
+    {
+      "name": "RandomForestClassifier",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "accuracy",
+      "pyrust": {
+        "fit": 170.479167,
+        "predict": 4.099834,
+        "quality": 0.95672607421875
+      },
+      "sklearn": {
+        "fit": 1236.754,
+        "predict": 10.391334,
+        "quality": 0.95733642578125
+      }
+    },
+    {
+      "name": "RandomForestRegressor",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "R2",
+      "pyrust": {
+        "fit": 335.238667,
+        "predict": 1.941916,
+        "quality": 0.9841271333345417
+      },
+      "sklearn": {
+        "fit": 3932.548792,
+        "predict": 13.377459,
+        "quality": 0.9843334329534738
+      }
+    },
+    {
+      "name": "PCA",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "max abs error vs reference",
+      "pyrust": {
+        "fit": 0.378416,
+        "predict": 0.052084,
+        "quality": 2.86102294921875e-06
+      },
+      "sklearn": {
+        "fit": 0.686875,
+        "predict": 0.167875,
+        "quality": 0.0
+      }
+    },
+    {
+      "name": "StandardScaler",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "max abs error vs reference",
+      "pyrust": {
+        "fit": 0.60775,
+        "predict": 0.089583,
+        "quality": 4.76837158203125e-07
+      },
+      "sklearn": {
+        "fit": 3.789542,
+        "predict": 0.242417,
+        "quality": 0.0
+      }
+    },
+    {
+      "name": "AgglomerativeClustering",
+      "n": 8192,
+      "m": 0,
+      "d": 6,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 73.326792,
+        "predict": null,
+        "quality": 1.0
+      },
+      "sklearn": {
+        "fit": 118.082291,
+        "predict": null,
+        "quality": 1.0
+      }
+    },
+    {
+      "name": "DBSCAN",
+      "n": 8192,
+      "m": 0,
+      "d": 6,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 21.25275,
+        "predict": null,
+        "quality": 1.0
+      },
+      "sklearn": {
+        "fit": 71.116958,
+        "predict": null,
+        "quality": 1.0
+      }
+    },
+    {
+      "name": "KMeans",
+      "n": 65536,
+      "m": 16384,
+      "d": 16,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 1.5165,
+        "predict": 0.146833,
+        "quality": 1.0
+      },
+      "sklearn": {
+        "fit": 4.320958,
+        "predict": 0.494584,
+        "quality": 1.0
+      }
+    }
+  ]
+}

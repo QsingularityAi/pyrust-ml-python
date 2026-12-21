@@ -1,0 +1,346 @@
+"""Checked NumPy buffer boundary. Every output owns its memory."""
+import numpy as np
+from libc.math cimport sqrt
+from libc.stdint cimport uint32_t
+cimport cython
+
+cdef extern from "kernels/runtime.h" nogil:
+    int valid(const float*, unsigned, float)
+    int scale_stats(const float*, double*, unsigned, unsigned, float)
+    int covariance(const float*, double*, unsigned, unsigned)
+    int transform_rows(const float*,const double*,const double*,const float*,float*,unsigned,unsigned,unsigned)
+    void assign_rows(const float*,const float*,unsigned*,float*,unsigned,unsigned,unsigned)
+    void update(const float*,float*,const unsigned*,unsigned,unsigned,unsigned,double*,unsigned*)
+    int neighbors(const float*,const float*,unsigned*,unsigned,unsigned,unsigned,unsigned)
+    void classify(const float*,const float*,unsigned*,unsigned,unsigned,unsigned)
+    void dbscan(const float*,unsigned*,unsigned*,unsigned char*,int*,unsigned,unsigned,unsigned,float)
+    void mst(const float*,unsigned*,float*,float*,unsigned*,unsigned,unsigned)
+    void scores(const float*,const float*,float*,unsigned,unsigned,unsigned)
+
+cdef void shape(const float[:,::1] x) except *:
+    if x.shape[0]<1 or x.shape[1]<1 or x.shape[0]*x.shape[1]>2147483647:
+        raise ValueError("Expected a nonempty matrix with fewer than 2**31 elements")
+
+cdef void status(int ok) except *:
+    if ok<0:
+        raise MemoryError()
+    if not ok:
+        raise ValueError("Scale features to finite float32 values")
+
+def check(const float[:,::1] x):
+    shape(x)
+    status(valid(&x[0,0],x.shape[0]*x.shape[1],sqrt(3e38/x.shape[1])/2))
+
+def stats(const float[:,::1] x, bint cov):
+    shape(x)
+    cdef unsigned n=x.shape[0],d=x.shape[1]
+    if cov and d>16384:
+        raise ValueError("Covariance is limited to 16384 features")
+    out=np.empty(d*(d+1) if cov else 3*d,dtype=np.float64)
+    cdef double[::1] dest=out
+    cdef int ok
+    with nogil:
+        if cov:
+            ok=covariance(&x[0,0],&dest[0],n,d)
+        else:
+            ok=scale_stats(&x[0,0],&dest[0],n,d,sqrt(3e38/d)/2)
+    status(ok)
+    return out
+
+def transform(const float[:,::1] x, const double[::1] mean,
+              const double[::1] scale=None, const float[:,::1] weights=None):
+    shape(x)
+    cdef unsigned n=x.shape[0],d=x.shape[1],k=d
+    cdef const double *s=NULL
+    cdef const float *w=NULL
+    if mean.shape[0]!=d:
+        raise ValueError("Invalid mean")
+    if scale is not None and scale.shape[0]==d:
+        s=&scale[0]
+    elif weights is not None and weights.shape[1]==d and 0<weights.shape[0]<=d:
+        k=weights.shape[0]
+        w=&weights[0,0]
+    else:
+        raise ValueError("Invalid scale or projection shape")
+    out=np.empty((n,k),np.float32)
+    cdef float[:,::1] z=out
+    cdef int ok
+    with nogil:
+        ok=transform_rows(&x[0,0],&mean[0],s,w,&z[0,0],n,d,k)
+    status(ok)
+    return out
+
+def assign(const float[:,::1] x,const float[:,::1] centers):
+    shape(x)
+    shape(centers)
+    if x.shape[1]!=centers.shape[1]:
+        raise ValueError("Invalid centers")
+    ids=np.empty(x.shape[0],np.uint32)
+    dist=np.empty(x.shape[0],np.float32)
+    cdef unsigned[::1] labels=ids
+    cdef float[::1] values=dist
+    with nogil:
+        assign_rows(&x[0,0],&centers[0,0],&labels[0],&values[0],x.shape[0],x.shape[1],centers.shape[0])
+    return ids,dist
+
+def centers(const float[:,::1] x,const unsigned[::1] ids,unsigned k):
+    shape(x)
+    cdef unsigned d=x.shape[1],n=x.shape[0]
+    if ids.shape[0]!=n or k==0 or k>n:
+        raise ValueError("Invalid label dimensions")
+    # Own the indices for the duration of the unchecked reduction.
+    cdef unsigned[::1] safe=np.array(ids,dtype=np.uint32,copy=True)
+    if np.max(safe)>=k:
+        raise ValueError("Invalid class index")
+    out=np.empty((k,d),np.float32)
+    count=np.empty(k,np.uint32)
+    cdef float[:,::1] c=out
+    cdef double[:,::1] sums=np.empty((k,d),np.float64)
+    cdef unsigned[::1] counts=count
+    with nogil:
+        update(&x[0,0],&c[0,0],&safe[0],n,d,k,&sums[0,0],&counts[0])
+    return out,count
+
+def topk(const float[:,::1] x, const float[:,::1] train,unsigned k):
+    shape(x)
+    shape(train)
+    if x.shape[1]!=train.shape[1] or not 0<k<=train.shape[0] or x.shape[0]*k>2147483647:
+        raise ValueError("Invalid neighbors or features")
+    out=np.zeros((x.shape[0],k),np.uint32)
+    cdef unsigned[:,::1] ids=out
+    cdef int ok
+    with nogil:
+        ok=neighbors(&x[0,0],&train[0,0],&ids[0,0],x.shape[0],train.shape[0],x.shape[1],k)
+    if not ok:
+        raise MemoryError()
+    return out
+
+def bayes(const float[:,::1] x, const float[::1] params,unsigned k):
+    shape(x)
+    if not k or params.shape[0]!=k*(1+2*x.shape[1]):
+        raise ValueError("Invalid Gaussian statistics")
+    out=np.empty(x.shape[0],np.uint32)
+    cdef unsigned[::1] ids=out
+    with nogil:
+        classify(&x[0,0],&params[0],&ids[0],x.shape[0],x.shape[1],k)
+    return out
+
+def density(const float[:,::1] x, float eps, unsigned minimum):
+    shape(x)
+    cdef unsigned n=x.shape[0]
+    if n>16384 or minimum==0 or not eps>0:
+        raise ValueError("DBSCAN requires positive parameters and at most 16384 rows")
+    labels=np.empty(n,np.int32)
+    core=np.empty(n,np.uint8)
+    cdef int[::1] out=labels
+    cdef unsigned char[::1] active=core
+    cdef unsigned[::1] stack=np.empty(n,np.uint32)
+    cdef unsigned[:,::1] bits=np.empty((n,(n+31)//32),np.uint32)
+    with nogil:
+        dbscan(&x[0,0],&bits[0,0],&stack[0],&active[0],&out[0],n,x.shape[1],minimum,eps*eps)
+    return labels,np.flatnonzero(core)
+
+def spanning(const float[:,::1] x):
+    shape(x)
+    cdef unsigned n=x.shape[0]
+    edges=np.zeros((n,2),np.uint32)
+    distances=np.empty(n,np.float32)
+    cdef unsigned[:,::1] e=edges
+    cdef float[::1] dist=distances
+    cdef float[::1] best=np.empty(n,np.float32)
+    cdef unsigned[::1] src=np.zeros(n,np.uint32)
+    with nogil:
+        mst(&x[0,0],&e[0,0],&dist[0],&best[0],&src[0],n,x.shape[1])
+    return edges[:-1],distances[:-1]
+
+cdef extern from "kernels/runtime.h" nogil:
+    double objective(const float*,const double*,const double*,double*,unsigned,unsigned,int,int)
+
+def loss(const float[:,::1] x,const double[::1] y,const double[::1] w,
+         double[:,::1] buf,bint hinge,bint derivatives):
+    shape(x)
+    cdef Py_ssize_t q=x.shape[1]+1
+    if q>1025 or w.shape[0]!=q or y.shape[0]!=x.shape[0] or buf.shape[0]!=12 or buf.shape[1]!=q*q+q+1:
+        raise ValueError("Invalid Newton workspace or more than 1024 features")
+    cdef double value
+    with nogil:
+        value=objective(&x[0,0],&y[0],&w[0],&buf[0,0],x.shape[0],q-1,hinge,derivatives)
+    return value
+
+def grouped(const float[:,::1] x,const unsigned[::1] ids,unsigned k):
+    shape(x)
+    cdef Py_ssize_t n=x.shape[0],d=x.shape[1],i,j
+    cdef unsigned c
+    if ids.shape[0]!=n or not 0<k<=n or k*d>16777216:
+        raise ValueError("Invalid Gaussian dimensions")
+    m=np.zeros((k,d),np.float64)
+    v=np.zeros_like(m)
+    counts=np.zeros(k,np.float64)
+    cdef double[:,::1] mean=m, var=v
+    cdef double[::1] count=counts
+    cdef double a
+    with nogil:
+        for i in range(n):
+            c=ids[i]
+            if c>=k:
+                raise ValueError("Invalid class")
+            count[c]+=1
+            for j in range(d):
+                a=x[i,j]-mean[c,j]
+                mean[c,j]+=a/count[c]
+                var[c,j]+=a*(x[i,j]-mean[c,j])
+    return m,v,counts
+
+def response(const float[:,::1] x,const double[::1] y,const double[::1] mean,double base):
+    shape(x)
+    cdef Py_ssize_t n=x.shape[0],d=x.shape[1],i,j
+    if y.shape[0]!=n or mean.shape[0]!=d:
+        raise ValueError("Invalid response dimensions")
+    result=np.zeros(d)
+    cdef double[::1] out=result
+    with nogil:
+        for i in range(n):
+            for j in range(d):
+                out[j]+=(y[i]-base)*(x[i,j]-mean[j])
+    return result
+
+def bin_features(const float[:,::1] x, const float[:,::1] cuts):
+    shape(x)
+    cdef Py_ssize_t i,j,b,lo,hi
+    if cuts.shape[0]!=x.shape[1] or cuts.shape[1]!=127:
+        raise ValueError("Invalid feature cuts")
+    data=np.empty((x.shape[0],x.shape[1]),np.uint8)
+    cdef unsigned char[:,::1] bins=data
+    with nogil:
+        for i in range(x.shape[0]):
+            for j in range(x.shape[1]):
+                lo=0
+                hi=127
+                while lo<hi:
+                    b=(lo+hi)//2
+                    if x[i,j]<=cuts[j,b]:
+                        hi=b
+                    else:
+                        lo=b+1
+                bins[i,j]=lo
+    return data
+
+def split(const unsigned char[:,::1] bins, const double[::1] y,
+          const long long[::1] ids, const long long[::1] features, int k):
+    """Maximize reduction of squared error or Gini impurity over 128 bins."""
+    cdef Py_ssize_t i,j,f,row,c,b,best_col=-1,cut=0,n=ids.shape[0]
+    cdef Py_ssize_t count[128]
+    cdef Py_ssize_t left
+    cdef double gain,best=0,base=0,v
+    if k<0 or k>4096:
+        raise ValueError('At most 4096 classes')
+    cdef int width=max(k,1)
+    cdef double[:,::1] hist=np.empty((128,width))
+    cdef double[::1] totals=np.zeros(width)
+    cdef double[::1] partial=np.empty(width)
+    with nogil:
+        for i in range(n):
+            v=y[ids[i]]
+            if k:
+                if not 0<=v<k:
+                    raise ValueError("Invalid label")
+                totals[<int>v]+=1
+            else:
+                totals[0]+=v
+        for c in range(width):
+            base+=totals[c]*totals[c]/n
+        for f in range(features.shape[0]):
+            j=features[f]
+            for b in range(128):
+                count[b]=0
+                for c in range(width):
+                    hist[b,c]=0
+            for i in range(n):
+                row=ids[i]
+                b=bins[row,j]
+                if b>=128:
+                    raise ValueError("Invalid bin")
+                count[b]+=1
+                if k:
+                    hist[b,<int>y[row]]+=1
+                else:
+                    hist[b,0]+=y[row]
+            left=0
+            for c in range(width):
+                partial[c]=0
+            for b in range(127):
+                if not count[b]:
+                    continue
+                left+=count[b]
+                if left==n:
+                    break
+                gain=-base
+                for c in range(width):
+                    partial[c]+=hist[b,c]
+                    v=totals[c]-partial[c]
+                    gain+=partial[c]*partial[c]/left + v*v/(n-left)
+                if gain>best:
+                    best=gain
+                    best_col=j
+                    cut=b
+    return best_col,cut
+
+cdef extern from "kernels/runtime.h" nogil:
+    int predict_tree(const float*, const double*, double*, unsigned, unsigned, size_t)
+
+def walk(const float[:,::1] x,const double[:,::1] nodes):
+    shape(x)
+    if nodes.shape[1]!=4 or not 0<nodes.shape[0]<=2147483647:
+        raise ValueError("Invalid tree dimensions")
+    values=np.empty(x.shape[0],np.float64)
+    cdef double[::1] result=values
+    # Keep the validated offsets private while the GIL is released.
+    cdef double[:,::1] tree=np.array(nodes,dtype=float,copy=True,order='C')
+    cdef int ok
+    with nogil:
+        ok=predict_tree(&x[0,0],&tree[0,0],&result[0],x.shape[0],x.shape[1],tree.shape[0])
+    if not ok:
+        raise ValueError("Invalid tree nodes")
+    return values
+
+cdef extern from "kernels/runtime.h" nogil:
+    void linear_predict(const float*,const double*,double,double*,unsigned,unsigned)
+
+def linear(const float[:,::1] x,const double[::1] weights,double bias):
+    shape(x)
+    if weights.shape[0]!=x.shape[1]:
+        raise ValueError("Invalid weights")
+    result=np.empty(x.shape[0])
+    cdef double[::1] out=result
+    with nogil:
+        linear_predict(&x[0,0],&weights[0],bias,&out[0],x.shape[0],x.shape[1])
+    return result
+
+cdef long long root(long long[::1] parents,long long i) except -1:
+    while i!=parents[i]:
+        parents[i]=parents[parents[i]]
+        i=parents[i]
+    return i
+
+def merge(const unsigned[:,::1] edges,Py_ssize_t clusters):
+    cdef Py_ssize_t n=edges.shape[0]+1,i,j,a,b
+    if not 1<=clusters<=n or edges.shape[1]!=2:
+        raise ValueError("Invalid merge dimensions")
+    parents=np.arange(2*n-1,dtype=np.int64)
+    labels=np.empty(n,dtype=np.int64)
+    tree=np.empty((n-1,2),dtype=np.int64)
+    cdef long long[::1] p=parents,out=labels
+    cdef long long[:,::1] children=tree
+    for i in range(n):
+        if i==n-clusters:
+            for j in range(n):
+                out[j]=root(p,j)
+        if i<n-1:
+            a=root(p,edges[i,0])
+            b=root(p,edges[i,1])
+            if a==b or a>=n+i or b>=n+i:
+                raise ValueError("Invalid spanning tree")
+            children[i,0]=a
+            children[i,1]=b
+            p[a]=p[b]=n+i
+    return tree,np.unique(labels,return_inverse=True)[1]

@@ -1,0 +1,92 @@
+import numpy as np
+from . import _native
+from ._base import Model, ClusterMixin, positive
+
+
+class KMeans(ClusterMixin, Model):
+    def __init__(
+        self,
+        n_clusters=8,
+        *,
+        init="k-means++",
+        max_iter=300,
+        tol=1e-4,
+        random_state=None,
+    ):
+        self.n_clusters = n_clusters
+        self.init = init
+        self.max_iter = max_iter
+        self.tol = tol
+        self.random_state = random_state
+
+    def fit(self, X, y=None):
+        x = self._input(X, fit=True)
+        k = positive(self.n_clusters)
+        if k > len(x) or not np.isfinite(self.tol) or self.tol < 0:
+            raise ValueError("Invalid cluster count or tolerance")
+        if isinstance(self.init, str):
+            if self.init != "k-means++":
+                raise ValueError("Use k-means++ or provide initial centers")
+            rng = np.random.default_rng(self.random_state)
+            c = np.empty((k, x.shape[1]), np.float32)
+            c[0] = x[rng.integers(len(x))]
+            best = np.full(len(x), np.inf)
+            for j in range(1, k):
+                _, dist = _native.assign(x, c[j - 1 : j])
+                np.minimum(best, dist, out=best)
+                total = best.sum()
+                c[j] = x[rng.choice(len(x), p=best / total) if total else j]
+        else:
+            c = self._input(self.init).copy()
+            if len(c) != k:
+                raise ValueError("Expected n_clusters initial centers")
+        for i in range(positive(self.max_iter)):
+            ids, dist = _native.assign(x, c)
+            new, count = _native.centers(x, ids, k)
+            empty = np.flatnonzero(count == 0)
+            if len(empty):
+                new[empty] = x[np.argsort(-dist)[: len(empty)]]
+            change = np.linalg.norm(new.astype(float) - c)
+            c = new
+            if change <= self.tol:
+                break
+        self.cluster_centers_ = c
+        self.labels_, dist = _native.assign(x, c)
+        self.inertia_ = float(dist.sum(dtype=float))
+        self.n_iter_ = i + 1
+        return self
+
+    def predict(self, X):
+        return _native.assign(self._input(X), self.cluster_centers_)[0]
+
+
+class DBSCAN(ClusterMixin, Model):
+    def __init__(self, eps=0.5, *, min_samples=5):
+        self.eps = eps
+        self.min_samples = min_samples
+
+    def fit(self, X, y=None):
+        x = self._input(X, fit=True)
+        if not np.isfinite(self.eps) or not 0 < self.eps <= 1e19:
+            raise ValueError("Expected a finite positive radius <= 1e19")
+        self.labels_, self.core_sample_indices_ = _native.density(
+            x, self.eps, positive(self.min_samples)
+        )
+        self.components_ = x[self.core_sample_indices_]
+        return self
+
+
+class AgglomerativeClustering(ClusterMixin, Model):
+    def __init__(self, n_clusters=2, *, linkage="single"):
+        self.n_clusters = n_clusters
+        self.linkage = linkage
+
+    def fit(self, X, y=None):
+        x = self._input(X, fit=True)
+        n = len(x)
+        if positive(self.n_clusters) > n or self.linkage != "single":
+            raise ValueError("Use single linkage and at most one cluster per sample")
+        edges, dist = _native.spanning(x)
+        ordered = edges[np.argsort(dist, kind="stable")]
+        self.children_, self.labels_ = _native.merge(ordered, self.n_clusters)
+        return self

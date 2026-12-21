@@ -1,0 +1,113 @@
+"""Numeric histogram trees. All nodes share the same training cut points."""
+
+import numpy as np
+from . import _native
+from ._base import ClassifierMixin, RegressorMixin, Model, target, positive
+
+
+def _grid(x):
+    lo = x.min(axis=0).astype(float)
+    hi = x.max(axis=0).astype(float)
+    cuts = np.linspace(lo, hi, 129)[1:-1].T.astype("f", order="C")
+    return _native.bin_features(x, cuts), cuts
+
+
+def _grow(grid, y, ids, depth, k, rng, subset, curvature=None):
+    bins, cuts = grid
+    d = cuts.shape[0]
+    features = np.arange(d, dtype=np.int64)
+    nodes = []
+    leaves = []
+
+    def visit(indices, level):
+        h = len(nodes)
+        nodes.append(None)
+        if level < depth and len(indices) > 1:
+            candidates = features if subset == d else rng.permutation(features)[:subset]
+            j, b = _native.split(bins, y, indices, candidates, k)
+            if j >= 0:
+                mask = bins[indices, j] <= b
+                left = visit(indices[mask], level + 1)
+                right = visit(indices[~mask], level + 1)
+                nodes[h] = (j, cuts[j, b], left, right)
+                return h
+        if k:
+            value = len(leaves)
+            counts = np.bincount(y[indices].astype(int), minlength=k)
+            leaves.append(counts / len(indices))
+        elif curvature is not None:
+            weight = curvature[indices].sum()
+            value = y[indices].sum() / weight if weight > 1e-12 else 0.0
+        else:
+            value = y[indices].mean()
+        nodes[h] = (-1, value, 0, 0)
+        return h
+
+    visit(ids, 0)
+    return np.array(nodes, dtype=float), np.array(leaves)
+
+
+def _depth(depth):
+    if positive(depth) > 32:
+        raise ValueError("Maximum supported tree depth is 32")
+    return depth
+
+
+class _Trees(Model):
+    def __init__(self, *, max_depth=8, random_state=None):
+        self.max_depth = max_depth
+        self.random_state = random_state
+
+    def fit(self, X, y):
+        x = self._input(X, fit=True)
+        n, d = x.shape
+        rng = np.random.default_rng(self.random_state)
+        forest = hasattr(self, "n_estimators")
+        count = positive(self.n_estimators) if forest else 1
+        if isinstance(self, ClassifierMixin):
+            labels = self._encode(y, n).astype(float)
+            k = len(self.classes_)
+        else:
+            labels = np.ascontiguousarray(target(y, n, True))
+            k = 0
+        subset = max(1, int(np.sqrt(d))) if k and forest else d
+        grid = _grid(x)
+        self.estimators_ = [
+            _grow(
+                grid,
+                labels,
+                rng.integers(n, size=n, dtype=np.int64)
+                if forest
+                else np.arange(n, dtype=np.int64),
+                _depth(self.max_depth),
+                k,
+                rng,
+                subset,
+            )
+            for _ in range(count)
+        ]
+        return self
+
+
+class DecisionTreeClassifier(ClassifierMixin, _Trees):
+    def predict_proba(self, X):
+        x = self._input(X)
+        p = np.zeros((len(x), len(self.classes_)))
+        for nodes, leaves in self.estimators_:
+            p += leaves[_native.walk(x, nodes).astype(int)]
+        return p / len(self.estimators_)
+
+    def predict(self, X):
+        if len(self.estimators_) == 1:
+            nodes, leaves = self.estimators_[0]
+            ids = _native.walk(self._input(X), nodes).astype(int)
+            return self.classes_[leaves.argmax(axis=1)[ids]]
+        return self.classes_[self.predict_proba(X).argmax(axis=1)]
+
+
+class DecisionTreeRegressor(RegressorMixin, _Trees):
+    def predict(self, X):
+        x = self._input(X)
+        return sum(_native.walk(x, nodes) for nodes, _ in self.estimators_) / len(
+            self.estimators_
+        )
