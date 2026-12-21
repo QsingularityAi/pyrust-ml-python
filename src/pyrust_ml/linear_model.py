@@ -159,6 +159,19 @@ class _LinearClassifier(ClassifierMixin, Model):
     def predict(self, X):
         if getattr(type(X), "_pyrust_array", False):
             return X._stage(self, "predict")
+        if len(self.classes_) == 2 and self.backend == "metal":
+            x = self._input(X, check=False)
+            ids = dispatch(
+                self,
+                False,
+                "binary_label",
+                x.size,
+                lambda a, w, b: (_native.linear(a, w, b) > 0).astype(int),
+                x,
+                self.coef_[0],
+                self.intercept_[0],
+            )
+            return self.classes_[ids]
         z = self.decision_function(X)
         return self.classes_[(z > 0).astype(int) if z.ndim == 1 else z.argmax(axis=1)]
 

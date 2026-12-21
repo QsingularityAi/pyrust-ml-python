@@ -1,7 +1,6 @@
 # PyRust Array
 
-The v0.2.0 wheel includes both `pyrust_array` and `pyrust_ml`. This first
-release targets repeated inference on Apple Silicon. Training continues
+The v0.2.1 wheel includes both `pyrust_array` and `pyrust_ml`. This release targets repeated inference on Apple Silicon. Training continues
 through the existing estimators. Install with the [Python guide](README.md).
 
 ## Run a pipeline
@@ -42,6 +41,23 @@ near class boundaries. Opting into `strict=False` folds affine coefficients
 in float64 and skips intermediate rounding. Check scores and labels on
 your own held-out data before using it.
 
+## Standalone estimator plans
+
+Version 0.2.1 adds `pa.compile` for individual fitted PyRust ML estimators.
+StandardScaler and PCA default to transform. GaussianNB, decision trees,
+random forests, gradient boosting, K-nearest neighbors, NearestCentroid
+and KMeans default to predict. A standalone plan copies the fitted model,
+including training rows for KNN. It uses the estimator's normal kernels
+and backend thresholds with the device specified at compilation. The
+linear fusion and calibration rules apply only to linear plans.
+
+```python
+tree = pm.DecisionTreeClassifier().fit(X[:4096], y[:4096])
+predict = pa.compile(tree, device="auto")
+parts = predict.batch(np.array_split(test, 8))
+np.testing.assert_array_equal(np.concatenate(parts), tree.predict(test))
+```
+
 ## Reuse GPU storage
 
 ```python
@@ -58,6 +74,11 @@ if pm.metal_available():
             labels = gpu(resident).numpy()
 ```
 
+Standard Metal calls can use the shared buffer directly after input
+validation when a C-contiguous float32 view covers the full allocation.
+An offset or truncated slice, dtype conversion or noncontiguous layout
+requires staging. CPU validation still reads the features.
+
 A resident input is a contiguous copy in shared Metal memory. Mutating
 the original array will not change it. Keep the input and compiled plan
 alive to reuse both input and parameter buffers. The direct estimator
@@ -66,7 +87,7 @@ fusion. Standalone transforms and unsupported chains use the individual
 estimator backends. Explicit Metal plans raise when Metal is unavailable.
 The bridge caps combined buffer sizes at 512 MiB per dispatch.
 
-Auto plans start on CPU for small calls. With at least one million estimated
+Auto linear plans start on CPU for small calls. With at least one million estimated
 feature operations and input up to 256 MiB, an available GPU participates
 in eight calibration calls per shape and residency. Each call computes
 one result. The plan compares the median of the final three observations

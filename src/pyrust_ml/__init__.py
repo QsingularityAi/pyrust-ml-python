@@ -16,7 +16,7 @@ from .preprocessing import StandardScaler
 from .svm import LinearSVC
 from .tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = [
     "DBSCAN",
     "PCA",

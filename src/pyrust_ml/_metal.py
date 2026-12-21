@@ -53,7 +53,7 @@ def _run(
         raise MetalError(error)
     x, y, z = np.ascontiguousarray(x), np.ascontiguousarray(y), np.ascontiguousarray(z)
     count = math.prod(shape)
-    threads = count // lanes
+    threads = count // lanes * (32 if name == "cross_vec" else 1)
     if (
         x.dtype != np.float32
         or x.ndim != 2
@@ -65,7 +65,7 @@ def _run(
     nbytes = count * np.dtype(dtype).itemsize
     if x.nbytes + y.nbytes + z.nbytes + nbytes > _limit:
         raise MetalError("Metal dispatch exceeds 512 MiB buffer budget")
-    shared = nbytes if 65536 <= nbytes <= 8 * 1024 * 1024 else 0
+    shared = nbytes if 4096 <= nbytes <= 8 * 1024 * 1024 else 0
     out = None if shared else np.empty(shape, dtype)
     result = _native.submit(
         name.encode(),
@@ -301,9 +301,11 @@ def stats(x, cov):
         # column means during GPU execution. Redo the centered calculation
         # when subtracting the mean term would lose significant digits.
         mean = np.empty(d, dtype=np.float64)
-        block = max(8 if n <= 2048 else 256, (n * d * d + 2**22 - 1) // 2**22)
+        simd = n >= 8192 and 8 <= d <= 64
+        chunk = 512 if simd else (8 if n <= 2048 else 256)
+        block = max(chunk, (n * d * d + 2**22 - 1) // 2**22)
         partials = _run(
-            "cross4",
+            "cross_vec" if simd else "cross4",
             x,
             ((n + block - 1) // block, d * d, 2),
             np.float32,
@@ -390,6 +392,15 @@ def transform(x, mean, scale, weights):
     if not _native.finite_result(out):
         raise MetalError("Nonfinite Metal output")
     return out
+
+
+def binary_label(x, w, b):
+    if w.shape != (x.shape[1],) or np.size(b) != 1:
+        raise ValueError("Invalid binary coefficients")
+    ids = _run("binary_label", x, (len(x),), np.uint8, _split(w), _split(b), check=True)
+    if ids.max() > 1:
+        raise MetalError("Nonfinite Metal score")
+    return ids
 
 
 def linear(x, w, b, check=True, fit=None):

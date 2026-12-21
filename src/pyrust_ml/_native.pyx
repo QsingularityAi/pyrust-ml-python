@@ -497,6 +497,23 @@ def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
             count+=1
             ptrs[i]=views[i].buf
             sizes[i]=views[i].len
+        # A NumPy view of a PyRust Array can pass through estimator validation
+        # without losing its Metal lease. Only bind a complete contiguous view.
+        # This also covers the fitted KNN matrix passed as the second
+        # argument. A FitBuffer remains authoritative for iterative training.
+        if not bindings:
+            for i in range(3):
+                if (i==0 and fit is not None) or type(arrays[i]) is not np.ndarray:
+                    continue
+                base=arrays[i].base
+                if type(base) is np.ndarray:
+                    base=base.base
+                if type(base) is memoryview:
+                    base=base.obj
+                if isinstance(base,SharedResult):
+                    binding=base
+                    if binding.data==ptrs[i] and binding.length==sizes[i]:
+                        bound[i]=binding.handle
         if bindings:
             if len(bindings)!=3: raise ValueError("Expected three optional bindings")
             for i in range(3):
@@ -541,6 +558,7 @@ def pack_pairs(const double[::1] values):
         pairs[i,1]=<float>(values[i]-hi)
     return out
 
+@cython.boundscheck(False)
 def reduce_pairs(const float[:,:,::1] pairs):
     """Merge split floats into double totals without temporary matrices."""
     cdef Py_ssize_t i,j,n=pairs.shape[0],d=pairs.shape[1]
@@ -672,10 +690,10 @@ def upload(const unsigned char[::1] source):
         memcpy(buf.data,&source[0],length)
     return buf
 
-def metal_profile(bint enable):
-    cdef double values[6]
+def metal_profile(bint enable,bint include_bound_bytes=False):
+    cdef double values[7]
     if enable:
         pm_profile(NULL)
         return
     pm_profile(values)
-    return list(values)
+    return list(values) if include_bound_bytes else list(values)[:6]

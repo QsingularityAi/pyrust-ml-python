@@ -9,4 +9,4 @@ dependencies:
   - jupyterlab
   - ipykernel
   - pip:
-    - -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.0/install.txt
+    - -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.1/install.txt

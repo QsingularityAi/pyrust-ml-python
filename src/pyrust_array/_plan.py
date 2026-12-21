@@ -16,7 +16,37 @@ from pyrust_ml import (
 from ._array import Array, asarray, device_name, execution, upload
 
 
-class Plan:
+class _Inference:
+    def _validate_columns(self, x):
+        if (
+            self._columns is not None
+            and hasattr(x, "columns")
+            and not np.array_equal(self._columns, x.columns)
+        ):
+            raise ValueError("Feature names and order must match training")
+
+    def __call__(self, x):
+        self._validate_columns(x)
+        source = x if isinstance(x, Array) else asarray(x, device="cpu")
+        return _Prediction(self, source)
+
+    def submit(self, x):
+        return self(x).submit()
+
+    def batch(self, inputs):
+        groups = []
+        for a in inputs:
+            self._validate_columns(a)
+            groups.append(np.asarray(a))
+        if not groups:
+            return []
+        indices = np.cumsum([len(a) for a in groups[:-1]])
+        return [
+            Array(a) for a in np.split(self(np.concatenate(groups)).numpy(), indices)
+        ]
+
+
+class Plan(_Inference):
     """Immutable parameter snapshot with per-shape CPU/Metal measurements."""
 
     def __init__(self, steps, device, strict, method):
@@ -177,33 +207,24 @@ class Plan:
             scores = self.classes[(scores > 0).astype(int)]
         return scores, backend
 
-    def _validate_columns(self, x):
-        if (
-            self._columns is not None
-            and hasattr(x, "columns")
-            and not np.array_equal(self._columns, x.columns)
-        ):
-            raise ValueError("Feature names and order must match training")
 
-    def __call__(self, x):
-        self._validate_columns(x)
-        source = x if isinstance(x, Array) else asarray(x, device="cpu")
-        return _Prediction(self, source)
+class EstimatorPlan(_Inference):
+    """Snapshot a standalone estimator and coalesce rows before dispatch."""
 
-    def submit(self, x):
-        return self(x).submit()
+    def __init__(self, model, device, method):
+        from copy import deepcopy
 
-    def batch(self, inputs):
-        groups = []
-        for a in inputs:
-            self._validate_columns(a)
-            groups.append(np.asarray(a))
-        if not groups:
-            return []
-        indices = np.cumsum([len(a) for a in groups[:-1]])
-        return [
-            Array(a) for a in np.split(self(np.concatenate(groups)).numpy(), indices)
-        ]
+        self.device = device
+        self.method = method
+        self._model = deepcopy(model)
+        self._model.backend = device
+        self._columns = getattr(self._model, "feature_names_in_", None)
+        self.last_backend = None
+
+    def _run(self, source):
+        out = getattr(self._model, self.method)(source.numpy())
+        self.last_backend = self._model.predict_backend_
+        return out, self.last_backend
 
 
 class _Prediction(Array):
@@ -229,4 +250,49 @@ def compile(pipeline, *, device=None, strict=True, method="predict"):
         if hasattr(pipeline, "steps")
         else [pipeline]
     )
+    if len(steps) == 1:
+        from pyrust_ml import (
+            GaussianNB,
+            DecisionTreeClassifier,
+            DecisionTreeRegressor,
+            RandomForestClassifier,
+            RandomForestRegressor,
+            GradientBoostingClassifier,
+            GradientBoostingRegressor,
+            KNeighborsClassifier,
+            KNeighborsRegressor,
+            NearestCentroid,
+            KMeans,
+        )
+
+        model = steps[0]
+        if type(model) in (PCA, StandardScaler):
+            if method not in ("predict", "transform"):
+                raise ValueError("Expected transform")
+            method = "transform"
+        if type(model) in (
+            PCA,
+            StandardScaler,
+            GaussianNB,
+            DecisionTreeClassifier,
+            DecisionTreeRegressor,
+            RandomForestClassifier,
+            RandomForestRegressor,
+            GradientBoostingClassifier,
+            GradientBoostingRegressor,
+            KNeighborsClassifier,
+            KNeighborsRegressor,
+            NearestCentroid,
+            KMeans,
+        ):
+            if not hasattr(model, "n_features_in_"):
+                raise ValueError("Call fit before compiling")
+            if method not in (
+                "transform",
+                "predict",
+                "predict_proba",
+                "decision_function",
+            ) or not hasattr(model, method):
+                raise ValueError("Unsupported inference method")
+            return EstimatorPlan(model, target, method)
     return Plan(steps, target, strict, method)

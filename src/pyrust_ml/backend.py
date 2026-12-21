@@ -18,6 +18,7 @@ _THRESHOLDS = {
     "grouped": 16_000_000,
     "centers": 32_000_000,
     "linear": 100_000_000,
+    "binary_label": 100_000_000,
     "loss": 100_000_000,
     "bayes": 16_000_000,
     "gaussian": 300_000,

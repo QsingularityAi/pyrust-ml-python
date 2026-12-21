@@ -7,6 +7,7 @@ extern int metal_means(const float *, double *, unsigned, unsigned, float);
 extern int valid(const float *, unsigned, float);
 #include <mach/mach_time.h>
 #include <pthread.h>
+#include <dispatch/dispatch.h>
 #define API __attribute__((visibility("default")))
 static id<MTLDevice> device;
 static id<MTLCommandQueue> queue;
@@ -123,9 +124,25 @@ void pm_release(void *buffer) {
     [(id<MTLBuffer>)buffer release];
 }
 
+// Use independent 64-byte spans for large host matrices. Finish the copy
+// before commit so the GPU never observes a partially staged input.
+static inline void stage_input(void *dst, const void *src, size_t bytes) {
+    if (bytes < (512u << 10)) {
+        memcpy(dst,src,bytes);
+        return;
+    }
+    size_t count = bytes >= (2u << 20) ? 8 : 4;
+    size_t stride = (bytes/count) & ~(size_t)63;
+    dispatch_apply(count,DISPATCH_APPLY_AUTO,^(size_t i) {
+        size_t start = i*stride;
+        size_t n = i+1==count ? bytes-start : stride;
+        memcpy((char *)dst+start,(const char *)src+start,n);
+    });
+}
+
 // Opt-in per-thread diagnostics for one synchronous dispatch, in seconds.
 static _Thread_local int tracing;
-static _Thread_local double sample[6];
+static _Thread_local double sample[7];
 API void pm_profile(double *out) {
     if(out) memcpy(out,sample,sizeof(sample));
     else memset(sample,0,sizeof(sample));
@@ -155,6 +172,8 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
                 [pipeline release];
             }
         }
+        if (!strcmp(name,"cross_vec") && pipeline.threadExecutionWidth!=32)
+            return fail(msg,nil,"Expected 32-lane Metal SIMD groups");
         id<MTLCommandBuffer> cmd = [queue commandBuffer];
         id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
         if (!enc) return fail(msg, nil, "Cannot create Metal encoder");
@@ -163,6 +182,7 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
         Scratch s=acquire();
         for (int i=0;i<4;i++) {
             if(i<3 && bound[i]) {
+                if(tracing) sample[6]+=sizes[i];
                 [enc setBuffer:(id<MTLBuffer>)bound[i] offset:0 atIndex:i+1];
                 continue;
             }
@@ -183,6 +203,12 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
                 [enc setBuffer:input offset:0 atIndex:1];
                 continue;
             }
+            // Inline small parameter blocks in the command. Their lifetime
+            // ends here and no scratch buffer needs to be retained.
+            if (i>0 && i<3 && sizes[i] && sizes[i]<=1024) {
+                [enc setBytes:ptrs[i] length:sizes[i] atIndex:i+1];
+                continue;
+            }
             if (sizes[i]>s.buffers[i].length) {
                 [s.buffers[i] release];
                 s.buffers[i]=nil;
@@ -194,7 +220,7 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
                 recycle(s);
                 return fail(msg, nil, "Cannot allocate Metal buffer");
             }
-            if (i<3) memcpy(s.buffers[i].contents,ptrs[i],sizes[i]);
+            if (i<3) stage_input(s.buffers[i].contents,ptrs[i],sizes[i]);
             [enc setBuffer:s.buffers[i] offset:0 atIndex:i+1];
         }
         [enc dispatchThreads:MTLSizeMake(threads,1,1)

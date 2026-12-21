@@ -43,6 +43,18 @@ void nearest(const float *x, const float *centers, unsigned *out,
 int valid(const float *x, unsigned count, float limit) {
     v128_t bad = wasm_i32x4_splat(0);
     unsigned i = 0;
+    // Four independent NEON chains keep long validation scans off the
+    // critical path. An unordered comparison also rejects NaN.
+    v128_t b1=bad,b2=bad,b3=bad;
+    for (; i+16 <= count; i+=16) {
+        #define BAD(j) wasm_v128_not(wasm_f32x4_le(wasm_f32x4_abs(wasm_v128_load(x+i+j)),wasm_f32x4_splat(limit)))
+        bad=wasm_v128_or(bad,BAD(0));
+        b1=wasm_v128_or(b1,BAD(4));
+        b2=wasm_v128_or(b2,BAD(8));
+        b3=wasm_v128_or(b3,BAD(12));
+        #undef BAD
+    }
+    bad=wasm_v128_or(wasm_v128_or(bad,b1),wasm_v128_or(b2,b3));
     for (; i+4 <= count; i+=4) {
         v128_t a = wasm_f32x4_abs(wasm_v128_load(x+i));
         bad = wasm_v128_or(bad, wasm_v128_not(wasm_f32x4_le(a, wasm_f32x4_splat(limit))));

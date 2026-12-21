@@ -130,12 +130,35 @@ KERNEL(partials, float2, uint, float2) {
     }
     out[i]=sum;
 }
+// Fixed-width rows allow unrolling without reordering the high/low sums.
+template<uint D>
+inline float2 affine_row(device const float* row,device const float2* weights,
+                         float2 value,uint width) {
+    for(uint j=0;j<(D?D:width);j++)
+        value=plus2(value,mul2(float2(row[j],0),weights[j]));
+    return value;
+}
 KERNEL(affine, float2, float2, float2) {
     uint c=i%p.m,r=i/p.m;
-    float2 v=z[c];
-    for(uint j=0;j<p.d;j++)
-        v=plus2(v,mul2(float2(x[r*p.d+j],0),y[c*p.d+j]));
-    out[i]=v;
+    #define AFFINE(D) affine_row<D>(x+r*p.d,y+c*p.d,z[c],p.d)
+    switch(p.d){
+        case 8: out[i]=AFFINE(8); break;
+        case 16: out[i]=AFFINE(16); break;
+        default: out[i]=AFFINE(0);
+    }
+    #undef AFFINE
+}
+// Skip the score readback and float64 conversion when only labels are needed.
+KERNEL(binary_label, float2, float2, uchar) {
+    float2 v;
+    #define MARGIN(D) affine_row<D>(x+i*p.d,y,z[0],p.d)
+    switch(p.d){
+        case 8: v=MARGIN(8);break;
+        case 16: v=MARGIN(16);break;
+        default: v=MARGIN(0);
+    }
+    #undef MARGIN
+    out[i]=all(isfinite(v)) ? uchar(v.x > -v.y) : uchar(2);
 }
 KERNEL(gaussian, float2, float2, float2) {
     uint c=i%p.m,r=i/p.m;
@@ -176,22 +199,31 @@ KERNEL(transpose4, uint, uint, float) {
 
 // One thread per sample, with packed fitted float32 parameters. Keep close
 // decisions for the CPU's double precision tiebreaker.
-KERNEL(winner, float, uint, uint) {
+template<uint D,uint K>
+inline uint best_class(device const float *row, device const float *y, uint width, uint classes) {
+    const uint d=D?D:width, k=K?K:classes;
     float best=-INFINITY,second=-INFINITY;
     uint id=0;
-    for(uint c=0;c<p.m;c++){
+    for(uint c=0;c<k;c++){
         float2 s=float2(y[c],0);
-        for(uint j=0;j<p.d;j++) {
-            uint h=p.m+c*p.d+j;
-            float2 a=diff2(x[i*p.d+j],float2(y[h],0));
-            s=plus2(s,-mul2(mul2(a,a),float2(y[h+p.m*p.d],0)));
+        for(uint j=0;j<d;j++) {
+            uint h=k+c*d+j;
+            float2 a=diff2(row[j],float2(y[h],0));
+            s=plus2(s,-mul2(mul2(a,a),float2(y[h+k*d],0)));
         }
-        if(!isfinite(s.x)){out[i]=0xffffffffu;return;}
+        if(!isfinite(s.x))return 0xffffffffu;
         if(s.x>best){second=best;best=s.x;id=c;}
         else second=max(second,s.x);
     }
     float bound=2.e-6f*(1.f+abs(best)+abs(y[id]));
-    out[i]=(p.m>1 && best-second<=bound)?0xffffffffu:id;
+    return (k>1 && best-second<=bound)?0xffffffffu:id;
+}
+
+KERNEL(winner, float, uint, uint) {
+    device const float *row=x+i*p.d;
+    if(p.m==2 && p.d==8) out[i]=best_class<8,2>(row,y,p.d,p.m);
+    else if(p.m==2 && p.d==16) out[i]=best_class<16,2>(row,y,p.d,p.m);
+    else out[i]=best_class<0,0>(row,y,p.d,p.m);
 }
 
 // Each group covers four products for one column and a contiguous tile
@@ -329,4 +361,25 @@ KERNEL(array_chain, float2, float, float2) {
         default: out[i]=SCORE(0);
     }
     #undef SCORE
+}
+
+// A group shares one feature across four adjacent products per lane.
+KERNEL(cross_vec, uint, uint, float2) {
+    uint item=i/32, lane=i%32, block=item/p.m,h=item%p.m;
+    uint c=h/(p.d/4),j=h%(p.d/4);
+    float4 sum=0,low=0;
+    if(4*j<=c){
+        for(uint r=block*p.block+lane;r<min((block+1)*p.block,p.n);r+=32){
+            float4 a=((device const float4*)x)[r*(p.d/4)+j],b=float4(x[r*p.d+c]);
+            float4 prod=a*b,t=sum+prod,u=t-sum;
+            low+=((sum-(t-u))+(prod-u))+fma(a,b,-prod);
+            sum=t;
+        }
+        for(uint off=16;off;off/=2){
+            float4 v=simd_shuffle_down(sum,off), t=sum+v,u=t-sum;
+            low+=simd_shuffle_down(low,off)+((sum-(t-u))+(v-u));
+            sum=t;
+        }
+    }
+    if(lane==0)for(uint b=0;b<4;b++)out[item*4+b]=float2(sum[b],low[b]);
 }

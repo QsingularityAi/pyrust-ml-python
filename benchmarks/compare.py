@@ -34,7 +34,7 @@ def cases():
                 yield cls, getattr(import_module("sklearn." + group), name)
 
 
-def compare(cls, ref, large, profile=None):
+def workload(cls, large):
     name = cls.__name__
     reg = name.endswith(("Regression", "Regressor")) and name != "LogisticRegression"
     transform = name in ("PCA", "StandardScaler")
@@ -71,6 +71,14 @@ def compare(cls, ref, large, profile=None):
         y = (y > 0).astype(np.int32)
     x, q = data[:n], data[n:]
     train = None if cluster or transform else y[:n]
+    return x, q, train, opts, y, reg, transform, cluster
+
+
+def compare(cls, ref, large, profile=None):
+    name = cls.__name__
+    x, q, train, opts, y, reg, transform, cluster = workload(cls, large)
+    n, d = x.shape
+    m = len(q)
     keys = ("pyrust", "sklearn", "cpu", "metal")
     times = {key: [] for key in keys}
     outputs = {}

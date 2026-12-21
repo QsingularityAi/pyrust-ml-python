@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyrust-ml"
-version = "0.2.0"
+version = "0.2.1"
 description = "Native Apple Silicon estimators for Python, NumPy and Jupyter"
 readme = "README.md"
 license = "MIT"
