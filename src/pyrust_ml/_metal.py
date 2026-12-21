@@ -44,11 +44,13 @@ def _run(
     mode=0,
     lanes=1,
     fit=None,
+    check=False,
+    mean_out=None,
 ):
     ready, error = _library()
     if not ready:
         raise MetalError(error)
-    x, y, z = (np.ascontiguousarray(a) for a in (x, y, z))
+    x, y, z = np.ascontiguousarray(x), np.ascontiguousarray(y), np.ascontiguousarray(z)
     count = math.prod(shape)
     threads = count // lanes
     if (
@@ -59,15 +61,29 @@ def _run(
         or min(x.size, y.size, z.size) == 0
     ):
         raise ValueError("Invalid Metal buffers")
-    if x.nbytes + y.nbytes + z.nbytes + count * np.dtype(dtype).itemsize > _limit:
+    nbytes = count * np.dtype(dtype).itemsize
+    if x.nbytes + y.nbytes + z.nbytes + nbytes > _limit:
         raise MetalError("Metal dispatch exceeds 512 MiB buffer budget")
-    out = np.empty(shape, dtype)
-    arrays = (x, y, z, out)
-    error = _native.submit(
-        name.encode(), threads, *x.shape, m, k, block, mode, arrays, fit
+    shared = nbytes if 65536 <= nbytes <= 8 * 1024 * 1024 else 0
+    out = None if shared else np.empty(shape, dtype)
+    result = _native.submit(
+        name.encode(),
+        threads,
+        *x.shape,
+        m,
+        k,
+        block,
+        mode,
+        (x, y, z, out),
+        fit,
+        check,
+        shared,
+        mean_out,
     )
-    if error:
-        raise MetalError(error)
+    if isinstance(result, str):
+        raise MetalError(result)
+    if shared:
+        return np.frombuffer(result, dtype=dtype, count=count).reshape(shape)
     return out
 
 
@@ -101,6 +117,21 @@ def assign(x, centers, fit=None):
     return out[:, 0].copy(), out[:, 1].view(np.float32).copy()
 
 
+def nearest_labels(x, centers):
+    if centers.ndim != 2 or centers.shape[1] != x.shape[1] or not len(centers):
+        raise ValueError("Invalid centers")
+    return _run(
+        "nearest",
+        x,
+        (len(x),),
+        np.uint32,
+        np.asarray(centers, np.float32),
+        m=len(centers),
+        mode=1,
+        check=True,
+    )
+
+
 def density(x, eps, minimum):
     n = len(x)
     if n > 16384:
@@ -123,8 +154,8 @@ def spanning(x):
 
 def store(x):
     if x.shape[1] % 4 == 0:
-        return _run("transpose4", x, x.shape[::-1], np.float32, lanes=4).T
-    return _run("transpose_rows", x, x.shape[::-1], np.float32).T
+        return _run("transpose4", x, x.shape[::-1], np.float32, lanes=4, check=True).T
+    return _run("transpose_rows", x, x.shape[::-1], np.float32, check=True).T
 
 
 def topk(x, train, k):
@@ -166,13 +197,23 @@ def bin_features(x, cuts):
     return _run("binning", x, x.shape, np.uint8, np.asarray(cuts, np.float32))
 
 
-def walks(x, trees):
+def walks(x, trees, aggregate=False):
     if len(trees) == 1:
         t = trees[0]
         if t.ndim != 2 or t.shape[1] != 4 or not 0 < len(t) < 2**24:
             raise ValueError("Invalid tree dimensions")
         bounds = np.array([0, len(t)], np.uint32)
-        ids = _run("traverse", x, (1, len(x)), np.uint32, t.astype(np.float32), bounds)
+        ids = _run(
+            "traverse",
+            x,
+            (1, len(x)),
+            np.uint32,
+            t.astype(np.float32),
+            bounds,
+            check=True,
+        )
+        if aggregate:
+            return _native.sum_leaves(ids, t)
         if ids.max() >= len(t):
             raise ValueError("Invalid tree traversal")
         return t[ids, 1]
@@ -183,8 +224,16 @@ def walks(x, trees):
     bounds = np.cumsum([0] + list(map(len, trees)), dtype=np.uint32)
     nodes = np.concatenate(trees)
     ids = _run(
-        "traverse", x, (len(trees), len(x)), np.uint32, nodes.astype(np.float32), bounds
+        "traverse",
+        x,
+        (len(trees), len(x)),
+        np.uint32,
+        nodes.astype(np.float32),
+        bounds,
+        check=True,
     )
+    if aggregate:
+        return _native.sum_leaves(ids, nodes)
     if ids.max() >= len(nodes):
         raise ValueError("Invalid tree traversal")
     return nodes[ids, 1]
@@ -226,7 +275,50 @@ def stats(x, cov):
     n, d = x.shape
     if cov and d > 16384:
         raise ValueError("Covariance is limited to 16384 features")
-    mean = _native.means(x)
+    if not cov and d % 4 == 0 and n >= 256:
+        mean = np.empty(d, dtype=np.float64)
+        block = max(8 if n <= 2048 else 64, (n * d + 2**22 - 1) // 2**22)
+        chunks = _run(
+            "cross4",
+            x,
+            ((n + block - 1) // block, d, 2),
+            np.float32,
+            m=d // 4,
+            block=block,
+            mode=1,
+            lanes=8,
+            mean_out=mean,
+        )
+        variance = _native.reduce_pairs(chunks) / n - mean * mean
+        if np.isfinite(variance).all() and np.all(variance >= mean * mean * 0.25):
+            return np.concatenate(
+                (mean, np.where(variance > 0, np.sqrt(variance), 1.0), variance)
+            )
+    elif cov and d % 4 == 0 and d <= 256 and n >= 256:
+        # Submit cross-products first. The CPU checks the input and computes
+        # column means during GPU execution. Redo the centered calculation
+        # when subtracting the mean term would lose significant digits.
+        mean = np.empty(d, dtype=np.float64)
+        block = max(8 if n <= 2048 else 256, (n * d * d + 2**22 - 1) // 2**22)
+        partials = _run(
+            "cross4",
+            x,
+            ((n + block - 1) // block, d * d, 2),
+            np.float32,
+            m=d * d // 4,
+            block=block,
+            lanes=8,
+            mean_out=mean,
+        )
+        cross = _native.reduce_pairs(partials).reshape(d, d)
+        offset = np.outer(n * mean, mean)
+        cross -= offset
+        if np.isfinite(cross).all() and np.all(
+            cross.diagonal() >= offset.diagonal() * 0.25
+        ):
+            return np.concatenate((mean, cross.ravel()))
+    else:
+        mean = _native.means(x)
     if cov:
         return np.concatenate((mean, _partials(x, d * d, 0, mean)))
     var = _partials(x, d, 1, mean) / n
@@ -263,34 +355,42 @@ def centers(x, ids, k):
 
 
 def transform(x, mean, scale, weights):
-    _native.check(x)
     n, d = x.shape
     if mean.shape != (d,):
         raise ValueError("Invalid mean")
     if scale is not None and scale.shape == (d,):
+        vector = d % 4 == 0
         out = _run(
-            "normalize", x, x.shape, np.float32, _split(mean), _split(1.0 / scale)
+            "normalize4" if vector else "normalize",
+            x,
+            x.shape,
+            np.float32,
+            _split(mean),
+            _split(1.0 / scale),
+            check=True,
+            lanes=4 if vector else 1,
         )
     elif weights is not None and weights.shape == (len(weights), d):
+        paired = len(weights) == 2 and d % 4 == 0
         out = _run(
-            "project",
+            "project_pair" if paired else "project",
             x,
             (n, len(weights)),
             np.float32,
             _split(mean),
             np.asarray(weights, np.float32),
             m=len(weights),
+            check=True,
+            lanes=2 if paired else 1,
         )
     else:
         raise ValueError("Invalid transform")
-    if not np.isfinite(out).all():
+    if not _native.finite_result(out):
         raise MetalError("Nonfinite Metal output")
     return out
 
 
 def linear(x, w, b, check=True, fit=None):
-    if check:
-        _native.check(x)
     k = 1 if w.ndim == 1 else len(w)
     if w.size != x.shape[1] * k or np.size(b) != k:
         raise ValueError("Invalid coefficients")
@@ -305,6 +405,7 @@ def linear(x, w, b, check=True, fit=None):
             m=k,
             lanes=2,
             fit=fit,
+            check=check,
         )
     )
     return v[:, 0] if w.ndim == 1 else v

@@ -15,17 +15,22 @@ class NearestCentroid(ClassifierMixin, Model):
         return self
 
     def predict(self, X):
-        x = self._input(X)
-        ids, _ = dispatch(
+        x = self._input(X, check=False)
+        ids = dispatch(
             self,
             False,
-            "assign",
+            "nearest_labels",
             x.size * len(self.centroids_),
-            _native.assign,
+            _native.nearest_labels,
             x,
             self.centroids_,
         )
         return self.classes_[ids]
+
+
+def _store_cpu(x):
+    _native.check(x)
+    return x.copy()
 
 
 class _Neighbors(Model):
@@ -34,10 +39,10 @@ class _Neighbors(Model):
         self.n_neighbors = n_neighbors
 
     def fit(self, X, y):
-        x = self._input(X, fit=True)
+        x = self._input(X, fit=True, check=False)
         if positive(self.n_neighbors) > len(x):
             raise ValueError("More neighbors than training samples")
-        self._x = dispatch(self, True, "store", x.size, np.copy, x)
+        self._x = dispatch(self, True, "store", x.size, _store_cpu, x)
         self._y = (
             self._encode(y, len(x))
             if isinstance(self, ClassifierMixin)

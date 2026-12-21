@@ -191,3 +191,85 @@ class TestMetal(unittest.TestCase):
                 np.testing.assert_allclose(
                     model.coef_, fresh.coef_, rtol=1e-6, atol=1e-8
                 )
+
+    def test_shared_output_views_and_refit(self):
+        # Keep only a writable slice alive while recycling equal-size buffers.
+        rng = np.random.default_rng(317)
+        x = rng.standard_normal((2048, 16), dtype="f")
+        scaler = pm.StandardScaler(backend="metal").fit(x)
+        kept = scaler.transform(x)[::2, 1::2]
+        kept[0, 0] = 17
+        saved = kept.copy()
+        for i in range(10):
+            other = scaler.transform(x + i)
+            self.assertFalse(np.shares_memory(other, kept))
+            other[:] = -1
+        np.testing.assert_array_equal(kept, saved)
+        model = pm.KNeighborsRegressor(1, backend="metal").fit(x, np.arange(len(x)))
+        import pickle
+
+        restored = pickle.loads(pickle.dumps(model))
+        q = x[:8].copy()
+        x.fill(0)
+        for fitted in (model, restored):
+            np.testing.assert_array_equal(fitted.predict(q), np.arange(8))
+
+    def test_parallel_shared_outputs(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        rng = np.random.default_rng(513)
+        x = rng.standard_normal((4097, 16), dtype="f")
+        cpu = pm.StandardScaler(backend="cpu").fit(x)
+        gpu = pm.StandardScaler(backend="metal").fit(x)
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            results = list(workers.map(lambda i: gpu.transform(x + i), range(12)))
+        for i, result in enumerate(results):
+            np.testing.assert_allclose(
+                result, cpu.transform(x + i), atol=2e-6, rtol=1e-6
+            )
+
+    def test_covariance_and_validation_overlap(self):
+        rng = np.random.default_rng(319)
+        for n, d, offset in (
+            (256, 4, 0.0),
+            (1025, 8, 1e6),
+            (4099, 16, 0.0),
+            (2049, 12, 1e4),
+        ):
+            x = rng.standard_normal((n, d), dtype="f")
+            x[:, 0] *= 4
+            x[:, 1] *= 2
+            x += np.float32(offset)
+            a = pm.PCA(2, backend="cpu").fit(x)
+            b = pm.PCA(2, backend="metal").fit(x)
+            np.testing.assert_allclose(
+                b.explained_variance_, a.explained_variance_, rtol=1e-8
+            )
+            np.testing.assert_allclose(
+                b.transform(x), a.transform(x), rtol=1e-6, atol=2e-6
+            )
+            x[-1, -1] = np.inf
+            with self.assertRaises(ValueError):
+                b.fit(x)
+            with self.assertRaises(ValueError):
+                pm.KNeighborsRegressor(backend="metal").fit(x, np.arange(n))
+        for backend in ("cpu", "metal", "auto"):
+            model = pm.DecisionTreeClassifier(backend=backend).fit([[0], [1]], [0, 1])
+            with self.assertRaises(ValueError):
+                model.predict([[np.nan]])
+
+    def test_label_only_and_scaler(self):
+        rng = np.random.default_rng(721)
+        for n, d, offset in ((1024, 8, 0.0), (8193, 16, 1e6)):
+            x = rng.standard_normal((n, d), dtype="f") + np.float32(offset)
+            x[:, 0] = offset
+            a = pm.StandardScaler(backend="cpu").fit(x)
+            b = pm.StandardScaler(backend="metal").fit(x)
+            np.testing.assert_allclose(b.var_, a.var_, atol=1e-10, rtol=1e-9)
+            model = pm.KMeans(4, init=x[:4], max_iter=2, backend="metal").fit(x)
+            np.testing.assert_array_equal(model.predict(x), model.labels_)
+            x[-1, -1] = np.nan
+            with self.assertRaises(ValueError):
+                model.predict(x)
+            with self.assertRaises(ValueError):
+                b.fit(x)

@@ -82,7 +82,10 @@ class Model(BaseEstimator):
             raise ValueError(
                 "Expected nonempty numeric features with shape (samples, features)"
             )
-        x = np.require(raw, dtype=np.float32, requirements=["C", "A"])
+        if raw.dtype == np.float32 and raw.flags.c_contiguous and raw.flags.aligned:
+            x = raw
+        else:
+            x = np.require(raw, dtype=np.float32, requirements=["C", "A"])
         if check:
             _native.check(x)
         if fit:

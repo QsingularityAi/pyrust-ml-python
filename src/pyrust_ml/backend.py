@@ -7,6 +7,7 @@ metal_available = _metal.metal_available
 # Dispatch, copying and host reductions dominate small operations.
 _THRESHOLDS = {
     "assign": 32_000_000,
+    "nearest_labels": 32_000_000,
     "topk": 20_000_000,
     "density": 8_000_000,
     "spanning": 6_000_000,

@@ -107,9 +107,7 @@ class _LinearClassifier(ClassifierMixin, Model):
                 grad = buf[0, :q] + penalty * w
                 if np.max(np.abs(grad)) <= self.tol:
                     break
-                lower = np.tril(buf[0, q:-1].reshape(q, q))
-                h = lower + np.tril(lower, -1).T
-                h.flat[:: q + 1] += penalty
+                h = _native.newton_matrix(buf[0, q:-1], penalty)
                 step = np.linalg.solve(h, grad)
                 rate = 1.0
                 while rate > 1e-9 and evaluate(

@@ -398,17 +398,21 @@ def merge_stripes(const unsigned[:,:,:,::1] candidates, unsigned m):
             if ids[row,k-1]>=m: raise ValueError("Insufficient candidates")
     return out
 
-from cpython.buffer cimport PyObject_GetBuffer, PyBuffer_Release, PyBUF_SIMPLE, PyBUF_WRITABLE
+from cpython.buffer cimport PyBuffer_FillInfo, PyObject_GetBuffer, PyBuffer_Release, PyBUF_SIMPLE, PyBUF_WRITABLE
 from libc.math cimport isfinite
 
 cdef extern from *:
     """
     int pm_init(const char *, char *);
-    int pm_run(const char *, unsigned, const unsigned *, void **, size_t *, char *, void **);
+    int pm_run(const char *, unsigned, const unsigned *, void **, size_t *, char *, void **, void *, int, double *);
+    void *pm_output(size_t, void **);
+    void pm_recycle_output(void *);
     void pm_release(void *);
     """
     int pm_init(const char*,char*) nogil
-    int pm_run(const char*, unsigned, const unsigned*, void**, size_t*, char*, void**) nogil
+    int pm_run(const char*, unsigned, const unsigned*, void**, size_t*, char*, void**, void*, int, double*) nogil
+    void *pm_output(size_t, void**) nogil
+    void pm_recycle_output(void*) nogil
     void pm_release(void*) nogil
 
 def init_metal(bytes source):
@@ -428,9 +432,22 @@ cdef class FitBuffer:
         if self.buffer!=NULL:
             pm_release(self.buffer)
 
+cdef class SharedResult:
+    """Own a single Metal allocation for as long as NumPy holds the view."""
+    cdef void *handle
+    cdef void *data
+    cdef Py_ssize_t length
+    def __getbuffer__(self, Py_buffer *view, int flags):
+        if self.handle==NULL:
+            raise BufferError("No completed Metal result")
+        PyBuffer_FillInfo(view,self,self.data,self.length,0,flags)
+    def __dealloc__(self):
+        if self.handle!=NULL:
+            pm_recycle_output(self.handle)
+
 def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
-           unsigned m, unsigned k, unsigned block, unsigned mode, tuple arrays, FitBuffer fit=None):
-    """Pin each contiguous array until the command and output copy finish."""
+           unsigned m, unsigned k, unsigned block, unsigned mode, tuple arrays, FitBuffer fit=None, bint check=False, Py_ssize_t shared=0, double[::1] means=None):
+    """Pin arrays until the GPU signals completion and validation finishes."""
     cdef Py_buffer views[4]
     cdef void* ptrs[4]
     cdef size_t sizes[4]
@@ -439,6 +456,24 @@ def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
     cdef char msg[2048]
     cdef const char* name=kernel
     cdef void **resident=NULL
+    cdef void *output=NULL
+    cdef SharedResult owner
+    cdef double *avg=NULL
+    if means is not None:
+        if not d or means.shape[0]!=d:
+            raise ValueError("Invalid mean dimensions")
+        avg=&means[0]
+    if shared:
+        if not 0<shared<=536870912:
+            raise ValueError("Invalid Metal result size")
+        owner=SharedResult()
+        owner.length=shared
+        owner.handle=pm_output(shared,&owner.data)
+        if owner.handle==NULL:
+            return "Cannot allocate Metal output"
+        output=owner.handle
+        ptrs[3]=owner.data
+        sizes[3]=shared
     if len(arrays)!=4: raise ValueError("Expected four buffers")
     params[:]=[n,d,m,k,block,mode,0,0]
     if fit is not None:
@@ -448,14 +483,16 @@ def submit(bytes kernel, unsigned threads, unsigned n, unsigned d,
         fit.owner=arrays[0]
         resident=&fit.buffer
     try:
-        for i in range(4):
+        for i in range(3 if shared else 4):
             PyObject_GetBuffer(arrays[i],&views[i],PyBUF_WRITABLE if i==3 else PyBUF_SIMPLE)
             count+=1
             ptrs[i]=views[i].buf
             sizes[i]=views[i].len
         with nogil:
-            ok=pm_run(name,threads,params,ptrs,sizes,msg,resident)
+            ok=pm_run(name,threads,params,ptrs,sizes,msg,resident,output,check,avg)
+        if ok<0: raise ValueError("Scale features to finite float32 values")
         if not ok: return msg.decode()
+        if shared: return owner
     finally:
         if fit is not None: fit.busy=False
         for i in range(count):
@@ -522,3 +559,42 @@ def gaussian_merge(const float[:,:,:,::1] parts):
                     mu[c,j]+=delta*weight
                 count[c]+=m
     return means,scatter,counts
+
+from libc.float cimport FLT_MAX
+
+def finite_result(const float[:,::1] x):
+    shape(x)
+    return bool(valid(&x[0,0],x.shape[0]*x.shape[1],FLT_MAX))
+
+def newton_matrix(const double[::1] workspace, const double[::1] penalty):
+    """Mirror the lower Hessian and regularize it in a single pass."""
+    cdef Py_ssize_t q=penalty.shape[0],i,j
+    if q==0 or q>1025 or workspace.shape[0]!=q*q:
+        raise ValueError("Invalid Hessian shape")
+    matrix=np.empty((q,q),dtype=np.float64)
+    cdef double[:,::1] h=matrix
+    for i in range(q):
+        for j in range(i):
+            h[i,j]=h[j,i]=workspace[i*q+j]
+        h[i,i]=workspace[i*q+i]+penalty[i]
+    return matrix
+
+def nearest_labels(const float[:,::1] x, const float[:,::1] centers):
+    check(x)
+    return assign(x,centers)[0]
+
+def sum_leaves(const unsigned[:,::1] ids, const double[:,::1] nodes):
+    """Gather and accumulate in estimator order without a second tree matrix."""
+    if nodes.shape[1]!=4: raise ValueError("Invalid tree")
+    cdef Py_ssize_t n=ids.shape[1],i,t
+    cdef unsigned h
+    out=np.zeros(n,np.float64)
+    cdef double[::1] total=out
+    with nogil:
+        for t in range(ids.shape[0]):
+            for i in range(n):
+                h=ids[t,i]
+                if h>=nodes.shape[0]:
+                    raise ValueError("Invalid tree traversal")
+                total[i]+=nodes[h,1]
+    return out

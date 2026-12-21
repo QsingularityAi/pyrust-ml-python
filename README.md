@@ -7,7 +7,7 @@ Apple Silicon with NumPy, native NEON CPU kernels and optional Metal GPU
 acceleration. It needs no Node.js, browser or cloud service. Use standard CPython
 3.11–3.14 on arm64 macOS 12 or newer.
 
-[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.1.2) · [Contributing](CONTRIBUTING.md)
+[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.1.3) · [Contributing](CONTRIBUTING.md)
 
 ## Install in an active Conda environment
 
@@ -17,7 +17,7 @@ The package is distributed via GitHub Releases.
 
 ```sh
 python -c "import platform; print(platform.machine())"
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.2/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.3/install.txt
 python -c "import pyrust_ml; print(pyrust_ml.__version__)"
 ```
 
@@ -25,7 +25,7 @@ In an existing notebook, use the following cell and restart the kernel
 if you already imported an older version.
 
 ```python
-%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.2/install.txt
+%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.3/install.txt
 ```
 
 ## Start a new notebook environment
@@ -33,7 +33,7 @@ if you already imported an older version.
 ```sh
 conda create -n pyrust-ml python=3.13 pip numpy pandas jupyterlab ipykernel -y
 conda activate pyrust-ml
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.2/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.3/install.txt
 python -m ipykernel install --user --name pyrust-ml --display-name "Python (PyRust ML)"
 jupyter lab
 ```
@@ -99,7 +99,7 @@ print(forest.fit_backend_, forest.predict_backend_)
 
 | Models | Training | Prediction or transform |
 |---|---|---|
-| LinearRegression, PCA | Centered scatter for tall data, layout conversion on least-squares fallback | Affine scores or centered projections |
+| LinearRegression, PCA | Cross-products with mean correction or centered scatter, layout conversion on least-squares fallback | Affine scores or centered projections |
 | LogisticRegression, LinearSVC | Per-row Hessian products for compact designs, Newton margins for larger ones | Affine scores |
 | StandardScaler | Centered variance blocks | Centering and scaling |
 | GaussianNB, NearestCentroid | Grouped sums and Gaussian scatter | Gaussian scores or nearest center |
@@ -156,13 +156,18 @@ for very large inputs.
 
 ## Performance
 
-Version 0.1.2 reuses Metal buffers across calls. Each dispatch uses an
-exclusive workspace and returns an independent NumPy result. Iterative
-training can share a single Metal copy of the features within a fit.
-Refitting always reads the current data.
-Up to two idle sets of four buffers are retained. Each cached buffer is
-limited to 8 MiB. After submission the bridge polls a shared event for
-up to 350 microseconds, then blocks if the GPU needs more time.
+Version 0.1.3 overlaps input checks with GPU execution for transforms,
+linear scoring, tree traversal and KNN storage. PCA, StandardScaler and tall least squares
+can compute the column means on CPU while Metal accumulates cross-products.
+The centered calculation runs when large offsets would make the correction
+unreliable. See the [per-operation changes from v0.1.2](benchmarks/METAL.md).
+
+Metal results from 64 KiB through 8 MiB can use shared storage directly.
+NumPy keeps the buffer alive even when a slice is the only remaining view.
+The pool holds up to four idle result buffers plus two scratch sets of
+four buffers. Each cached buffer is limited to 8 MiB. The bridge polls a
+shared event for up to 350 microseconds after submission and blocks for
+longer jobs. Output is ready when the call returns.
 
 For a small batch, submitting a single command and waiting for the GPU
 can cost more than computing the entire result on the CPU. Use auto for

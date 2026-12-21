@@ -83,16 +83,16 @@ class KMeans(ClusterMixin, Model):
         return self
 
     def predict(self, X):
-        x = self._input(X)
+        x = self._input(X, check=False)
         return dispatch(
             self,
             False,
-            "assign",
+            "nearest_labels",
             x.size * len(self.cluster_centers_),
-            _native.assign,
+            _native.nearest_labels,
             x,
             self.cluster_centers_,
-        )[0]
+        )
 
 
 class DBSCAN(ClusterMixin, Model):

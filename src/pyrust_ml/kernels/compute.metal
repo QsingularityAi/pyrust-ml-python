@@ -28,7 +28,7 @@ inline float vector_distance(device const float4 *a, device const float4 *b) {
     }
     return (total.x+total.y)+(total.z+total.w);
 }
-KERNEL(nearest, float, uint, uint2) {
+KERNEL(nearest, float, uint, uint) {
     float best=INFINITY; uint id=0;
     for(uint c=0;c<p.m;c++) {
         device const float *a=x+i*p.d,*b=y+c*p.d;
@@ -38,7 +38,8 @@ KERNEL(nearest, float, uint, uint2) {
         else v=squared(a,b,p.d);
         if(v<best){best=v; id=c;}
     }
-    out[i]=uint2(id,as_type<uint>(best));
+    if(p.mode) out[i]=id;
+    else ((device uint2*)out)[i]=uint2(id,as_type<uint>(best));
 }
 KERNEL(graph, float, uint, uint) {
     uint row=i/p.m,start=(i%p.m)*32,mask=0;
@@ -236,4 +237,42 @@ KERNEL(group_moments, uint, uint, float4) {
     }
     out[i*2]=float4(s,v);
     out[i*2+1]=float4(anchor,float(count),0,0);
+}
+
+// Well-scaled columns: preserve product and addition roundoff separately,
+// then apply the mean correction in double precision on the host.
+KERNEL(cross4, uint, uint, float2) {
+    uint block=i/p.m,h=i%p.m,j=h%(p.d/4),c=p.mode?j*4:h/(p.d/4);
+    float4 sum=0,low=0;
+    if(j*4<=c){
+        for(uint r=block*p.block;r<min((block+1)*p.block,p.n);r++){
+            float4 a=((device const float4*)x)[r*(p.d/4)+j];
+            float4 b=p.mode?a:float4(x[r*p.d+c]);
+            float4 prod=a*b, t=sum+prod, u=t-sum;
+            low+=((sum-(t-u))+(prod-u))+fma(a,b,-prod);
+            sum=t;
+        }
+    }
+    for(uint h=0;h<4;h++)out[i*4+h]=float2(sum[h],low[h]);
+}
+
+// Reuse the centered row across both principal components without changing
+// the CPU's four-lane summation order.
+KERNEL(project_pair, float2, float, float2) {
+    float4 a=0,b=0;
+    for(uint j=0;j<p.d;j+=4) {
+        float4 row=((device const float4*)x)[(i*p.d+j)/4];
+        float4 v;
+        for(uint t=0;t<4;t++)v[t]=diff2(row[t],y[j+t]).x;
+        a+=v*((device const float4*)z)[j/4];
+        b+=v*((device const float4*)z)[(p.d+j)/4];
+    }
+    out[i]=float2((a.x+a.y)+(a.z+a.w),(b.x+b.y)+(b.z+b.w));
+}
+KERNEL(normalize4, float2, float2, float4) {
+    uint j=(4*i)%p.d;
+    float4 row=((device const float4*)x)[i], result;
+    for(uint h=0;h<4;h++)
+        result[h]=mul2(diff2(row[h],y[j+h]),z[j+h]).x;
+    out[i]=result;
 }

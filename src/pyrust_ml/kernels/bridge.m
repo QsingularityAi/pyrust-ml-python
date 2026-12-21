@@ -2,6 +2,9 @@
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
 #include <stdio.h>
+#include <math.h>
+extern int metal_means(const float *, double *, unsigned, unsigned, float);
+extern int valid(const float *, unsigned, float);
 #include <mach/mach_time.h>
 #include <pthread.h>
 #define API __attribute__((visibility("default")))
@@ -11,7 +14,7 @@ static id<MTLLibrary> library;
 static NSMutableDictionary *pipelines;
 
 // One bounded scratch set per concurrent dispatch. Cache at most two idle sets.
-// Output is copied to NumPy before recycling. An input address is never a cache key.
+// Scratch storage is separate from the buffers leased to NumPy.
 typedef struct {
     id<MTLBuffer> buffers[4];
     id<MTLSharedEvent> event;
@@ -47,6 +50,43 @@ static void recycle(Scratch s) {
     }
 }
 static uint64_t spin_ticks;
+
+// Large outputs stay in shared storage until the last exported view dies.
+// Keep a bounded free list separate from command encoder scratch space.
+static id<MTLBuffer> free_outputs[4];
+
+void *pm_output(size_t size, void **contents) {
+    if (!size || size>device.maxBufferLength) return NULL;
+    size_t capacity=65536;
+    while(capacity<size) capacity*=2;
+    id<MTLBuffer> b=nil;
+    pthread_mutex_lock(&pool_lock);
+    for(int i=0;i<4;i++) {
+        if (free_outputs[i].length==capacity) {
+            b=free_outputs[i];
+            free_outputs[i]=nil;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&pool_lock);
+    if(!b) b=[device newBufferWithLength:capacity options:MTLResourceStorageModeShared];
+    *contents=b.contents;
+    return b;
+}
+
+void pm_recycle_output(void *buffer) {
+    id<MTLBuffer> b=(id<MTLBuffer>)buffer;
+    if(b.length<=(8u<<20)) {
+        pthread_mutex_lock(&pool_lock);
+        for(int i=0;i<4;i++) if (!free_outputs[i]) {
+            free_outputs[i]=b;
+            b=nil;
+            break;
+        }
+        pthread_mutex_unlock(&pool_lock);
+    }
+    [b release];
+}
 
 static int fail(char *msg, NSError *error, const char *reason) {
     snprintf(msg, 2048, "%s %s", reason, error ? error.localizedDescription.UTF8String : "");
@@ -84,9 +124,12 @@ void pm_release(void *buffer) {
 }
 
 API int pm_run(const char *name, unsigned threads, const unsigned *params,
-               void **ptrs, size_t *sizes, char *msg, void **resident) {
+               void **ptrs, size_t *sizes, char *msg, void **resident, void *output, int check, double *means) {
     @autoreleasepool {
         if (!library || !threads) return fail(msg, nil, "Invalid Metal dispatch");
+        if ((check || means) && (!params[0] || !params[1] ||
+            (uint64_t)params[0]*params[1]*sizeof(float)!=sizes[0]))
+            return fail(msg,nil,"Invalid input size");
         NSString *key = [NSString stringWithUTF8String:name];
         NSError *error = nil;
         id<MTLComputePipelineState> pipeline;
@@ -109,6 +152,10 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
         [enc setBytes:params length:32 atIndex:0];
         Scratch s=acquire();
         for (int i=0;i<4;i++) {
+            if(i==3 && output) {
+                [enc setBuffer:(id<MTLBuffer>)output offset:0 atIndex:4];
+                continue;
+            }
             if (i==0 && resident) {
                 if (!*resident && sizes[0] && sizes[0]<=device.maxBufferLength)
                     *resident=[device newBufferWithBytes:ptrs[0] length:sizes[0]
@@ -144,6 +191,10 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
         if(s.event) [cmd encodeSignalEvent:s.event value:++s.ticket];
         [cmd commit];
         uint64_t deadline=mach_absolute_time()+spin_ticks;
+        // Validate read-only features during scheduling, before exposing output.
+        int accepted=1;
+        if (means) accepted=metal_means(ptrs[0],means,params[0],params[1],sqrt(3e38/params[1])/2);
+        else if (check) accepted=valid(ptrs[0],sizes[0]/sizeof(float),sqrt(3e38/params[1])/2);
         while(s.event && s.event.signaledValue<s.ticket && mach_absolute_time()<deadline) {}
         if(!s.event || s.event.signaledValue<s.ticket) {
             [cmd waitUntilCompleted];
@@ -152,8 +203,8 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
                 return fail(msg,cmd.error,"Metal dispatch failed");
             }
         }
-        memcpy(ptrs[3],s.buffers[3].contents,sizes[3]);
+        if(!output && accepted) memcpy(ptrs[3],s.buffers[3].contents,sizes[3]);
         recycle(s);
-        return 1;
+        return accepted ? 1 : -1;
     }
 }

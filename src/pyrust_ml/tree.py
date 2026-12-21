@@ -7,12 +7,21 @@ from ._base import ClassifierMixin, Model, RegressorMixin, positive, target
 from .backend import dispatch
 
 
-def _walks(model, x, trees):
-    def cpu(x, trees):
-        return (_native.walk(x, t) for t in trees)
+def _walks(model, x, trees, aggregate=False):
+    def cpu(x, trees, aggregate):
+        _native.check(x)
+        values = (_native.walk(x, t) for t in trees)
+        return sum(values) if aggregate else values
 
     return dispatch(
-        model, False, "walks", len(x) * len(trees) * model.max_depth, cpu, x, trees
+        model,
+        False,
+        "walks",
+        len(x) * len(trees) * model.max_depth,
+        cpu,
+        x,
+        trees,
+        aggregate,
     )
 
 
@@ -105,7 +114,7 @@ class _Trees(Model):
 
 class DecisionTreeClassifier(ClassifierMixin, _Trees):
     def predict_proba(self, X):
-        x = self._input(X)
+        x = self._input(X, check=False)
         p = np.zeros((len(x), len(self.classes_)))
         paths = _walks(self, x, [t for t, _ in self.estimators_])
         for (_, leaves), ids in zip(self.estimators_, paths):
@@ -115,14 +124,16 @@ class DecisionTreeClassifier(ClassifierMixin, _Trees):
     def predict(self, X):
         if len(self.estimators_) == 1:
             nodes, leaves = self.estimators_[0]
-            ids = next(iter(_walks(self, self._input(X), [nodes]))).astype(int)
+            ids = next(iter(_walks(self, self._input(X, check=False), [nodes]))).astype(
+                int
+            )
             return self.classes_[leaves.argmax(axis=1)[ids]]
         return self.classes_[self.predict_proba(X).argmax(axis=1)]
 
 
 class DecisionTreeRegressor(RegressorMixin, _Trees):
     def predict(self, X):
-        x = self._input(X)
-        return sum(_walks(self, x, [t for t, _ in self.estimators_])) / len(
+        x = self._input(X, check=False)
+        return _walks(self, x, [t for t, _ in self.estimators_], aggregate=True) / len(
             self.estimators_
         )

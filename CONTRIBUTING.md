@@ -63,6 +63,12 @@ outputs. Each call uploads its own input unless it receives a private
 `FitBuffer` for an iterative solver. Keep that object local to the fit.
 Never reuse it across independent calls, even for the same array address.
 
+A shared result owns its buffer until the final Python view is released.
+Keep the output pool separate from the encoder scratch pool. Tests must
+preserve a slice across other dispatches, concurrent writes and refits.
+An input validation failure still has to drain the command before any
+storage can be recycled.
+
 For parity checks, exercise compact and large Newton designs, feature
 counts with and without SIMD tails, repeated fits, tied labels, and
 Gaussian blocks containing only one class. Compare discrete labels exactly.
@@ -71,5 +77,12 @@ in measured time separately from changes in wins against scikit-learn.
 
 To regenerate the [Metal release comparison](benchmarks/METAL.md), run
 `python benchmarks/compare_releases.py` after the benchmark in a clone
-that contains the v0.1.1 tag. The script pairs rows by estimator and
+that contains the v0.1.2 tag. The script pairs rows by estimator and
 dimensions, then compares each release to its own scikit-learn timings.
+
+Run `python benchmarks/dispatch.py` for a separate latency diagnostic.
+It reports 10th, 50th and 90th percentiles for 100 synchronous calls
+after warmup. Each sample includes submission, input and output handling,
+GPU execution and synchronization. This measures a complete operation.
+It cannot isolate driver overhead. Keep these numbers separate from the
+68 scikit-learn comparisons.

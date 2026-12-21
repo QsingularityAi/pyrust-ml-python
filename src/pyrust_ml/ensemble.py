@@ -89,8 +89,10 @@ class _Boost(Model):
         return self
 
     def _scores(self, X):
-        x = self._input(X)
-        return self.base_ + self.learning_rate * sum(_walks(self, x, self.estimators_))
+        x = self._input(X, check=False)
+        return self.base_ + self.learning_rate * _walks(
+            self, x, self.estimators_, aggregate=True
+        )
 
 
 class GradientBoostingRegressor(RegressorMixin, _Boost):

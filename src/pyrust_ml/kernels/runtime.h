@@ -276,7 +276,7 @@ static int predict_tree(const float*x,const double*nodes,double*out,
     return 1;
 }
 
-static int metal_means(const float*x,double*mean,unsigned n,unsigned d,float limit) {
+int metal_means(const float*x,double*mean,unsigned n,unsigned d,float limit) {
     if(n<4096 || d>256 || n*d<131072) return column_means(x,mean,n,d,limit);
     double shards[8*256],*s=shards;
     int flags[8],*ok=flags;
