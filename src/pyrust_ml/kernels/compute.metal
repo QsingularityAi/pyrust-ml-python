@@ -1,0 +1,145 @@
+#include <metal_stdlib>
+using namespace metal;
+struct Params { uint n,d,m,k,block,mode,a,b; };
+#define KERNEL(name,Y,Z,O) kernel void name(constant Params &p [[buffer(0)]], \
+    device const float *x [[buffer(1)]], device const Y *y [[buffer(2)]], \
+    device const Z *z [[buffer(3)]], device O *out [[buffer(4)]], \
+    uint i [[thread_position_in_grid]])
+
+// Keep the CPU's four accumulators, reduction order and scalar tail.
+inline float squared(device const float *a,device const float *b,uint d) {
+    float4 s=0;
+    uint j=0;
+    for (; j+4<=d; j+=4) {
+        float4 t=float4(a[j],a[j+1],a[j+2],a[j+3])-float4(b[j],b[j+1],b[j+2],b[j+3]);
+        s+=t*t;
+    }
+    float r=(s.x+s.y)+(s.z+s.w);
+    for (; j<d; j++) {float t=a[j]-b[j]; r+=t*t;}
+    return r;
+}
+KERNEL(nearest, float, uint, uint2) {
+    float best=INFINITY; uint id=0;
+    for(uint c=0;c<p.m;c++) {
+        float v=squared(x+i*p.d,y+c*p.d,p.d);
+        if(v<best){best=v; id=c;}
+    }
+    out[i]=uint2(id,as_type<uint>(best));
+}
+KERNEL(graph, float, uint, uint) {
+    uint row=i/p.m,start=(i%p.m)*32,mask=0;
+    for(uint j=start;j<min(p.n,start+32);j++)
+        if(squared(x+row*p.d,x+j*p.d,p.d)<=y[0]) mask|=1u<<(j-start);
+    out[i]=mask;
+}
+KERNEL(pairwise, uint, uint, float) {
+    out[i]=squared(x+(i/p.n)*p.d,x+(i%p.n)*p.d,p.d);
+}
+KERNEL(transpose_rows, uint, uint, float) {
+    out[i]=x[(i%p.n)*p.d+i/p.n];
+}
+// Each lane ranks a stripe. Adjacent lanes read adjacent training values.
+KERNEL(rank_stripe, float, uint, uint2) {
+    uint row=i/p.block,lane=i%p.block;
+    float best[16]; uint idx[16];
+    for(uint t=0;t<p.k;t++){best[t]=INFINITY;idx[t]=0xffffffffu;}
+    for(uint c=lane;c<p.m;c+=p.block){
+        float4 s=0; uint j=0;
+        for(;j+4<=p.d;j+=4){
+            for(uint h=0;h<4;h++){
+                float a=x[row*p.d+j+h]-y[(j+h)*p.m+c]; s[h]+=a*a;
+            }
+        }
+        float v=(s.x+s.y)+(s.z+s.w);
+        for(;j<p.d;j++){float a=x[row*p.d+j]-y[j*p.m+c];v+=a*a;}
+        if(v>=best[p.k-1]) continue;
+        uint h=p.k-1;
+        while(h && v<best[h-1]){best[h]=best[h-1];idx[h]=idx[h-1];h--;}
+        best[h]=v;idx[h]=c;
+    }
+    for(uint t=0;t<p.k;t++) out[i*p.k+t]=uint2(as_type<uint>(best[t]),idx[t]);
+}
+KERNEL(binning, float, uint, uchar) {
+    uint a=0,b=127,offset=(i%p.d)*127;
+    while(a<b){uint j=(a+b)/2;if(x[i]<=y[offset+j]) b=j;else a=j+1;}
+    out[i]=uchar(a);
+}
+// Return leaf indices so host-side aggregation keeps the original doubles.
+KERNEL(traverse, float4, uint, uint) {
+    uint t=i/p.n,h=z[t],end=z[t+1];
+    for(uint level=0;level<=32 && h<end;level++){
+        float4 node=y[h];
+        if(node.x==-1){out[i]=h;return;}
+        if(!(node.x>=0 && node.x<p.d))break;
+        float next=x[(i%p.n)*p.d+uint(node.x)]>node.y ? node.w : node.z;
+        if(!(next>=1 && next<end-z[t]))break;
+        h=z[t]+uint(next);
+    }
+    out[i]=0xffffffffu;
+}
+
+// Two-float arithmetic for centered statistics and solver margins.
+// Keep roundoff from the high product with an explicit fused residual.
+inline float2 plus2(float2 a,float2 b) {
+    float h=a.x+b.x,v=h-a.x;
+    float e=((a.x-(h-v))+(b.x-v))+(a.y+b.y);
+    float r=h+e;
+    return float2(r,e-(r-h));
+}
+inline float2 mul2(float2 a,float2 b) {
+    float h=a.x*b.x;
+    float e=fma(a.x,b.x,-h)+(a.x*b.y+a.y*b.x);
+    return plus2(float2(h,0),float2(e,0));
+}
+inline float2 diff2(float a,float2 b) {return plus2(float2(a,0),-b);}
+
+// Modes: covariance, diagonal scatter, grouped sum, grouped scatter.
+KERNEL(partials, float2, uint, float2) {
+    uint group=i/p.m,h=i%p.m,j=h%p.d,c=h/p.d;
+    float2 sum=0;
+    for(uint r=group*p.block;r<min(p.n,(group+1)*p.block);r++){
+        if(p.mode>=2 && z[r]!=c) continue;
+        float v=x[r*p.d+j];
+        if(p.mode==2){sum=plus2(sum,float2(v,0));continue;}
+        float2 a=diff2(v,y[p.mode==3?h:j]);
+        float2 b=p.mode==0?diff2(x[r*p.d+c],y[c]):a;
+        sum=plus2(sum,mul2(a,b));
+    }
+    out[i]=sum;
+}
+KERNEL(affine, float2, float2, float2) {
+    uint c=i%p.m,r=i/p.m;
+    float2 v=z[c];
+    for(uint j=0;j<p.d;j++)
+        v=plus2(v,mul2(float2(x[r*p.d+j],0),y[c*p.d+j]));
+    out[i]=v;
+}
+KERNEL(gaussian, float2, float2, float2) {
+    uint c=i%p.m,r=i/p.m;
+    float2 v=z[c];
+    for(uint j=0;j<p.d;j++){
+        uint h=c*p.d+j;
+        float2 a=diff2(x[r*p.d+j],y[h]);
+        v=plus2(v,-mul2(mul2(a,a),y[h+p.m*p.d]));
+    }
+    out[i]=v;
+}
+KERNEL(normalize, float2, float2, float) {
+    uint j=i%p.d;
+    out[i]=mul2(diff2(x[i],y[j]),z[j]).x;
+}
+KERNEL(project, float2, float, float) {
+    uint r=i/p.m,c=i%p.m,j=0;
+    float4 sums=0;
+    for(;j+4<=p.d;j+=4)
+        for(uint h=0;h<4;h++)
+            sums[h]+=diff2(x[r*p.d+j+h],y[j+h]).x*z[c*p.d+j+h];
+    float v=(sums.x+sums.y)+(sums.z+sums.w);
+    for(;j<p.d;j++)v+=diff2(x[r*p.d+j],y[j]).x*z[c*p.d+j];
+    out[i]=v;
+}
+
+// Large-k path. Bound the temporary distance slab on the host.
+KERNEL(distance_slab, float, uint, float) {
+    out[i]=squared(x+(i/p.m)*p.d,y+(i%p.m)*p.d,p.d);
+}

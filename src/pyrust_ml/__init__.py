@@ -1,6 +1,7 @@
 """PyRust ML for native Apple Silicon Python."""
 
-from .cluster import AgglomerativeClustering, DBSCAN, KMeans
+from .backend import metal_available as metal_available
+from .cluster import DBSCAN, AgglomerativeClustering, KMeans
 from .decomposition import PCA
 from .ensemble import (
     GradientBoostingClassifier,
@@ -15,24 +16,24 @@ from .preprocessing import StandardScaler
 from .svm import LinearSVC
 from .tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = [
-    "AgglomerativeClustering",
     "DBSCAN",
-    "KMeans",
     "PCA",
-    "GradientBoostingClassifier",
-    "GradientBoostingRegressor",
-    "RandomForestClassifier",
-    "RandomForestRegressor",
-    "LinearRegression",
-    "LogisticRegression",
-    "GaussianNB",
-    "KNeighborsClassifier",
-    "KNeighborsRegressor",
-    "NearestCentroid",
-    "StandardScaler",
-    "LinearSVC",
+    "AgglomerativeClustering",
     "DecisionTreeClassifier",
     "DecisionTreeRegressor",
+    "GaussianNB",
+    "GradientBoostingClassifier",
+    "GradientBoostingRegressor",
+    "KMeans",
+    "KNeighborsClassifier",
+    "KNeighborsRegressor",
+    "LinearRegression",
+    "LinearSVC",
+    "LogisticRegression",
+    "NearestCentroid",
+    "RandomForestClassifier",
+    "RandomForestRegressor",
+    "StandardScaler",
 ]

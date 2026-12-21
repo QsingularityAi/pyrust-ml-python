@@ -1,15 +1,28 @@
 """Numeric histogram trees. All nodes share the same training cut points."""
 
 import numpy as np
+
 from . import _native
-from ._base import ClassifierMixin, RegressorMixin, Model, target, positive
+from ._base import ClassifierMixin, Model, RegressorMixin, positive, target
+from .backend import dispatch
 
 
-def _grid(x):
+def _walks(model, x, trees):
+    def cpu(x, trees):
+        return (_native.walk(x, t) for t in trees)
+
+    return dispatch(
+        model, False, "walks", len(x) * len(trees) * model.max_depth, cpu, x, trees
+    )
+
+
+def _grid(model, x):
     lo = x.min(axis=0).astype(float)
     hi = x.max(axis=0).astype(float)
     cuts = np.linspace(lo, hi, 129)[1:-1].T.astype("f", order="C")
-    return _native.bin_features(x, cuts), cuts
+    return dispatch(
+        model, True, "bin_features", x.size, _native.bin_features, x, cuts
+    ), cuts
 
 
 def _grow(grid, y, ids, depth, k, rng, subset, curvature=None):
@@ -54,7 +67,8 @@ def _depth(depth):
 
 
 class _Trees(Model):
-    def __init__(self, *, max_depth=8, random_state=None):
+    def __init__(self, *, max_depth=8, random_state=None, backend="auto"):
+        self.backend = backend
         self.max_depth = max_depth
         self.random_state = random_state
 
@@ -71,7 +85,7 @@ class _Trees(Model):
             labels = np.ascontiguousarray(target(y, n, True))
             k = 0
         subset = max(1, int(np.sqrt(d))) if k and forest else d
-        grid = _grid(x)
+        grid = _grid(self, x)
         self.estimators_ = [
             _grow(
                 grid,
@@ -93,14 +107,15 @@ class DecisionTreeClassifier(ClassifierMixin, _Trees):
     def predict_proba(self, X):
         x = self._input(X)
         p = np.zeros((len(x), len(self.classes_)))
-        for nodes, leaves in self.estimators_:
-            p += leaves[_native.walk(x, nodes).astype(int)]
+        paths = _walks(self, x, [t for t, _ in self.estimators_])
+        for (_, leaves), ids in zip(self.estimators_, paths):
+            p += leaves[ids.astype(int)]
         return p / len(self.estimators_)
 
     def predict(self, X):
         if len(self.estimators_) == 1:
             nodes, leaves = self.estimators_[0]
-            ids = _native.walk(self._input(X), nodes).astype(int)
+            ids = next(iter(_walks(self, self._input(X), [nodes]))).astype(int)
             return self.classes_[leaves.argmax(axis=1)[ids]]
         return self.classes_[self.predict_proba(X).argmax(axis=1)]
 
@@ -108,6 +123,6 @@ class DecisionTreeClassifier(ClassifierMixin, _Trees):
 class DecisionTreeRegressor(RegressorMixin, _Trees):
     def predict(self, X):
         x = self._input(X)
-        return sum(_native.walk(x, nodes) for nodes, _ in self.estimators_) / len(
+        return sum(_walks(self, x, [t for t, _ in self.estimators_])) / len(
             self.estimators_
         )

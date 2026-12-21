@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyrust-ml"
-version = "0.1.0"
+version = "0.1.1"
 description = "Native Apple Silicon estimators for Python, NumPy and Jupyter"
 readme = "README.md"
 license = "MIT"
@@ -26,3 +26,6 @@ namespaces = false
 
 [tool.setuptools]
 include-package-data = false
+
+[tool.setuptools.package-data]
+pyrust_ml = ["kernels/*.metal"]

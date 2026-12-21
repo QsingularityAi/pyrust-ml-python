@@ -16,7 +16,8 @@ from Cython.Build import cythonize
 
 ext = Extension(
     "pyrust_ml._native",
-    ["src/pyrust_ml/_native.pyx"],
+    ["src/pyrust_ml/_native.pyx", "src/pyrust_ml/kernels/bridge.m"],
+    extra_link_args=["-framework", "Metal", "-framework", "Foundation"],
     include_dirs=["src/pyrust_ml", "src/pyrust_ml/kernels"],
     extra_compile_args=[
         "-std=c11",

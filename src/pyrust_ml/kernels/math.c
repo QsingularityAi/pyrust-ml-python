@@ -109,7 +109,7 @@ void knn(const float*x,const float*train,unsigned*out,float*best,unsigned n,unsi
 }
 
 // Prim with linear scratch memory and no browser round trips.
-void mst(const float*x,unsigned*edges,float*length,float*best,unsigned*from,unsigned n,unsigned d) {
+void mst(const float*x,const float*matrix,unsigned*edges,float*length,float*best,unsigned*from,unsigned n,unsigned d) {
     unsigned cur=0;
     for(unsigned j=0;j<n;j++) best[j]=FLT_MAX;
     for(unsigned i=0;i+1<n;i++) {
@@ -117,7 +117,7 @@ void mst(const float*x,unsigned*edges,float*length,float*best,unsigned*from,unsi
         float min=FLT_MAX;
         unsigned next=0;
         for(unsigned j=0;j<n;j++) if(best[j]>=0) {
-            float s=distance2(x+cur*d,x+j*d,d);
+            float s=matrix?matrix[cur*n+j]:distance2(x+cur*d,x+j*d,d);
             if(s<best[j]) {best[j]=s;from[j]=cur;}
             if(best[j]<min) {min=best[j];next=j;}
         }

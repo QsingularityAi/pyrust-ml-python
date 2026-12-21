@@ -1,11 +1,11 @@
 {
   "environment": {
     "platform": "macOS-27.4-arm64-arm-64bit-Mach-O",
+    "cpu": "Apple M4 Pro",
     "python": "3.13.12",
     "numpy": "2.5.5",
     "sklearn": "1.10.0",
-    "pyrust": "0.1.0",
-    "cpu": "Apple M4 Pro"
+    "pyrust": "0.1.1"
   },
   "results": [
     {
@@ -15,14 +15,39 @@
       "d": 8,
       "metric": "R2",
       "pyrust": {
-        "fit": 0.064542,
-        "predict": 0.003875,
-        "quality": 0.999999999999998
+        "fit": 0.0485,
+        "predict": 0.004583,
+        "quality": 0.999999999999998,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.238416,
-        "predict": 0.040084,
+        "fit": 0.306166,
+        "predict": 0.044209,
         "quality": 1.0
+      },
+      "cpu": {
+        "fit": 0.057875,
+        "predict": 0.004708,
+        "quality": 0.999999999999998,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.730333,
+        "predict": 0.437542,
+        "quality": 0.999999999999998,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 4.618527782440651e-14
       }
     },
     {
@@ -32,14 +57,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.451458,
-        "predict": 0.006709,
-        "quality": 0.98828125
+        "fit": 0.509667,
+        "predict": 0.008875,
+        "quality": 0.98828125,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.863167,
-        "predict": 0.062,
+        "fit": 1.215833,
+        "predict": 0.084917,
         "quality": 0.98828125
+      },
+      "cpu": {
+        "fit": 0.503542,
+        "predict": 0.008833,
+        "quality": 0.98828125,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 4.245708,
+        "predict": 0.239041,
+        "quality": 0.98828125,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -49,14 +99,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.324084,
-        "predict": 0.006125,
-        "quality": 0.9921875
+        "fit": 0.384041,
+        "predict": 0.009542,
+        "quality": 0.9921875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.463958,
-        "predict": 0.058375,
+        "fit": 0.63575,
+        "predict": 0.07975,
         "quality": 0.9921875
+      },
+      "cpu": {
+        "fit": 0.355958,
+        "predict": 0.008125,
+        "quality": 0.9921875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 4.753417,
+        "predict": 0.228708,
+        "quality": 0.9921875,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -66,14 +141,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.029208,
-        "predict": 0.006375,
-        "quality": 0.9140625
+        "fit": 0.032917,
+        "predict": 0.008042,
+        "quality": 0.9140625,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.288542,
-        "predict": 0.071,
+        "fit": 0.386417,
+        "predict": 0.083042,
         "quality": 0.9140625
+      },
+      "cpu": {
+        "fit": 0.03275,
+        "predict": 0.007167,
+        "quality": 0.9140625,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.691666,
+        "predict": 0.254875,
+        "quality": 0.9140625,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -83,14 +183,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.011209,
-        "predict": 0.389875,
-        "quality": 0.81640625
+        "fit": 0.013208,
+        "predict": 0.424833,
+        "quality": 0.81640625,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.289208,
-        "predict": 1.142708,
+        "fit": 0.381167,
+        "predict": 1.349833,
         "quality": 0.81640625
+      },
+      "cpu": {
+        "fit": 0.013666,
+        "predict": 0.412042,
+        "quality": 0.81640625,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.25575,
+        "predict": 1.33875,
+        "quality": 0.81640625,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -100,14 +225,39 @@
       "d": 8,
       "metric": "R2",
       "pyrust": {
-        "fit": 0.010417,
-        "predict": 0.312708,
-        "quality": 0.7480872049834058
+        "fit": 0.011459,
+        "predict": 0.321833,
+        "quality": 0.7480872049834058,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.194208,
-        "predict": 0.838375,
+        "fit": 0.256833,
+        "predict": 0.994792,
         "quality": 0.7480871677398682
+      },
+      "cpu": {
+        "fit": 0.01075,
+        "predict": 0.334666,
+        "quality": 0.7480872049834058,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.509833,
+        "predict": 1.278084,
+        "quality": 0.7480872049834058,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -117,14 +267,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.018291,
-        "predict": 0.007625,
-        "quality": 0.90234375
+        "fit": 0.029417,
+        "predict": 0.00875,
+        "quality": 0.90234375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.32225,
-        "predict": 0.259125,
+        "fit": 0.410708,
+        "predict": 0.453375,
         "quality": 0.90234375
+      },
+      "cpu": {
+        "fit": 0.020542,
+        "predict": 0.008041,
+        "quality": 0.90234375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.3895,
+        "predict": 0.229541,
+        "quality": 0.90234375,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -134,14 +309,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.65375,
-        "predict": 0.019667,
-        "quality": 0.923828125
+        "fit": 0.659041,
+        "predict": 0.02425,
+        "quality": 0.923828125,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 2.001584,
-        "predict": 0.058541,
+        "fit": 2.033209,
+        "predict": 0.068916,
         "quality": 0.919921875
+      },
+      "cpu": {
+        "fit": 0.645042,
+        "predict": 0.0225,
+        "quality": 0.923828125,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 1.056958,
+        "predict": 0.248167,
+        "quality": 0.923828125,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -151,14 +351,39 @@
       "d": 8,
       "metric": "R2",
       "pyrust": {
-        "fit": 1.569958,
-        "predict": 0.020708,
-        "quality": 0.939126194756806
+        "fit": 1.543708,
+        "predict": 0.0215,
+        "quality": 0.939126194756806,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 2.109375,
-        "predict": 0.059459,
+        "fit": 2.22525,
+        "predict": 0.07175,
         "quality": 0.9377215114609971
+      },
+      "cpu": {
+        "fit": 1.601084,
+        "predict": 0.019875,
+        "quality": 0.939126194756806,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 2.014375,
+        "predict": 0.240084,
+        "quality": 0.939126194756806,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -168,14 +393,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 2.669584,
-        "predict": 0.075459,
-        "quality": 0.921875
+        "fit": 2.420334,
+        "predict": 0.075875,
+        "quality": 0.921875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 22.135042,
-        "predict": 0.205625,
+        "fit": 22.07125,
+        "predict": 0.204917,
         "quality": 0.919921875
+      },
+      "cpu": {
+        "fit": 2.456167,
+        "predict": 0.074916,
+        "quality": 0.921875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 3.014292,
+        "predict": 0.591334,
+        "quality": 0.921875,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -185,14 +435,39 @@
       "d": 8,
       "metric": "R2",
       "pyrust": {
-        "fit": 2.548666,
-        "predict": 0.067791,
-        "quality": 0.9041526622436814
+        "fit": 2.090833,
+        "predict": 0.060833,
+        "quality": 0.9041526622436814,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 20.615084,
-        "predict": 0.20225,
+        "fit": 19.351167,
+        "predict": 0.181125,
         "quality": 0.9073030673228656
+      },
+      "cpu": {
+        "fit": 2.194875,
+        "predict": 0.0625,
+        "quality": 0.9041526622436814,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 2.854375,
+        "predict": 0.743,
+        "quality": 0.9041526622436814,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -202,14 +477,39 @@
       "d": 8,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 8.407875,
-        "predict": 0.447375,
-        "quality": 0.93359375
+        "fit": 7.757791,
+        "predict": 0.398542,
+        "quality": 0.93359375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 10.187833,
-        "predict": 0.600917,
+        "fit": 9.709625,
+        "predict": 0.594875,
         "quality": 0.939453125
+      },
+      "cpu": {
+        "fit": 7.670333,
+        "predict": 0.404708,
+        "quality": 0.93359375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 8.382708,
+        "predict": 0.696583,
+        "quality": 0.93359375,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -219,14 +519,39 @@
       "d": 8,
       "metric": "R2",
       "pyrust": {
-        "fit": 20.636542,
-        "predict": 0.232875,
-        "quality": 0.9729530103510861
+        "fit": 18.782375,
+        "predict": 0.207334,
+        "quality": 0.9729530103510861,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 21.807416,
-        "predict": 0.941667,
+        "fit": 19.979083,
+        "predict": 0.732417,
         "quality": 0.9754806099122223
+      },
+      "cpu": {
+        "fit": 19.070875,
+        "predict": 0.19725,
+        "quality": 0.9729530103510861,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 19.387208,
+        "predict": 0.763917,
+        "quality": 0.9729530103510861,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -236,14 +561,39 @@
       "d": 8,
       "metric": "max abs error vs reference",
       "pyrust": {
-        "fit": 0.034875,
-        "predict": 0.005958,
-        "quality": 1.430511474609375e-06
+        "fit": 0.032208,
+        "predict": 0.005,
+        "quality": 1.430511474609375e-06,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.148208,
-        "predict": 0.048083,
+        "fit": 0.13875,
+        "predict": 0.044208,
         "quality": 0.0
+      },
+      "cpu": {
+        "fit": 0.028833,
+        "predict": 0.004792,
+        "quality": 1.430511474609375e-06,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.7915,
+        "predict": 0.462042,
+        "quality": 1.430511474609375e-06,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 9.5367431640625e-07
       }
     },
     {
@@ -253,31 +603,39 @@
       "d": 8,
       "metric": "max abs error vs reference",
       "pyrust": {
-        "fit": 0.016375,
-        "predict": 0.005708,
-        "quality": 2.384185791015625e-07
+        "fit": 0.012916,
+        "predict": 0.004166,
+        "quality": 2.384185791015625e-07,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.213792,
-        "predict": 0.058292,
+        "fit": 0.197167,
+        "predict": 0.045666,
         "quality": 0.0
-      }
-    },
-    {
-      "name": "AgglomerativeClustering",
-      "n": 512,
-      "m": 0,
-      "d": 6,
-      "metric": "adjusted Rand index",
-      "pyrust": {
-        "fit": 0.347833,
-        "predict": null,
-        "quality": 1.0
       },
-      "sklearn": {
-        "fit": 0.789416,
-        "predict": null,
-        "quality": 1.0
+      "cpu": {
+        "fit": 0.01425,
+        "predict": 0.004292,
+        "quality": 2.384185791015625e-07,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.805916,
+        "predict": 0.239667,
+        "quality": 2.384185791015625e-07,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -287,14 +645,81 @@
       "d": 6,
       "metric": "adjusted Rand index",
       "pyrust": {
-        "fit": 0.180667,
+        "fit": 0.1215,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "sklearn": {
+        "fit": 0.912875,
         "predict": null,
         "quality": 1.0
       },
+      "cpu": {
+        "fit": 0.15875,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.378,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "metal",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      }
+    },
+    {
+      "name": "AgglomerativeClustering",
+      "n": 512,
+      "m": 0,
+      "d": 6,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 0.319708,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
       "sklearn": {
-        "fit": 0.871958,
+        "fit": 0.782584,
         "predict": null,
         "quality": 1.0
+      },
+      "cpu": {
+        "fit": 0.335542,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.827833,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "metal",
+          null
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -304,14 +729,39 @@
       "d": 8,
       "metric": "adjusted Rand index",
       "pyrust": {
-        "fit": 0.08475,
-        "predict": 0.00975,
-        "quality": 1.0
+        "fit": 0.068541,
+        "predict": 0.009167,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.568167,
-        "predict": 0.10875,
+        "fit": 0.425416,
+        "predict": 0.079542,
         "quality": 1.0
+      },
+      "cpu": {
+        "fit": 0.074334,
+        "predict": 0.0095,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.648625,
+        "predict": 0.221292,
+        "quality": 1.0,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -321,14 +771,39 @@
       "d": 16,
       "metric": "R2",
       "pyrust": {
-        "fit": 0.70025,
-        "predict": 0.115459,
-        "quality": 0.999999999999998
+        "fit": 0.616875,
+        "predict": 0.046833,
+        "quality": 0.999999999999998,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 8.447375,
-        "predict": 0.16075,
+        "fit": 8.308542,
+        "predict": 0.110708,
         "quality": 1.0
+      },
+      "cpu": {
+        "fit": 0.673167,
+        "predict": 0.073166,
+        "quality": 0.999999999999998,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 4.003167,
+        "predict": 0.439625,
+        "quality": 0.999999999999998,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 6.927791673660977e-14
       }
     },
     {
@@ -338,14 +813,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 13.958041,
-        "predict": 0.128541,
-        "quality": 0.998779296875
+        "fit": 11.41525,
+        "predict": 0.067958,
+        "quality": 0.998779296875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 20.057167,
-        "predict": 0.237416,
+        "fit": 18.343959,
+        "predict": 0.168875,
         "quality": 0.99884033203125
+      },
+      "cpu": {
+        "fit": 11.7065,
+        "predict": 0.070625,
+        "quality": 0.998779296875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 26.436375,
+        "predict": 0.431041,
+        "quality": 0.998779296875,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -355,14 +855,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 6.131708,
-        "predict": 0.115125,
-        "quality": 0.9989013671875
+        "fit": 5.665166,
+        "predict": 0.079125,
+        "quality": 0.9989013671875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 34.298458,
-        "predict": 0.485958,
+        "fit": 28.995,
+        "predict": 0.408291,
         "quality": 0.9989013671875
+      },
+      "cpu": {
+        "fit": 5.935542,
+        "predict": 0.055416,
+        "quality": 0.9989013671875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 25.54275,
+        "predict": 0.414875,
+        "quality": 0.9989013671875,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -372,14 +897,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.94275,
-        "predict": 0.210084,
-        "quality": 0.93304443359375
+        "fit": 0.838917,
+        "predict": 0.149666,
+        "quality": 0.93304443359375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 4.675,
-        "predict": 1.080583,
+        "fit": 4.092042,
+        "predict": 0.801125,
         "quality": 0.93304443359375
+      },
+      "cpu": {
+        "fit": 0.888625,
+        "predict": 0.15175,
+        "quality": 0.93304443359375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 2.554375,
+        "predict": 0.856833,
+        "quality": 0.93304443359375,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -389,14 +939,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.127458,
-        "predict": 7.228875,
-        "quality": 0.84326171875
+        "fit": 0.105209,
+        "predict": 7.478666,
+        "quality": 0.84326171875,
+        "routes": [
+          "cpu",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.604209,
-        "predict": 11.141666,
+        "fit": 0.507375,
+        "predict": 10.850667,
         "quality": 0.84326171875
+      },
+      "cpu": {
+        "fit": 0.127417,
+        "predict": 7.178791,
+        "quality": 0.84326171875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.818875,
+        "predict": 7.536458,
+        "quality": 0.84326171875,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -406,14 +981,39 @@
       "d": 16,
       "metric": "R2",
       "pyrust": {
-        "fit": 0.136917,
-        "predict": 7.35,
-        "quality": 0.7608910612860187
+        "fit": 0.124584,
+        "predict": 10.743083,
+        "quality": 0.7608910612860187,
+        "routes": [
+          "cpu",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.240583,
-        "predict": 11.193125,
+        "fit": 0.222209,
+        "predict": 11.039916,
         "quality": 0.7608910799026489
+      },
+      "cpu": {
+        "fit": 0.122375,
+        "predict": 6.888542,
+        "quality": 0.7608910612860187,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 0.808209,
+        "predict": 10.746083,
+        "quality": 0.7608910612860187,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -423,14 +1023,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 0.383125,
-        "predict": 0.140667,
-        "quality": 0.991943359375
+        "fit": 0.40425,
+        "predict": 0.13025,
+        "quality": 0.991943359375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 6.76525,
-        "predict": 0.924209,
+        "fit": 6.82925,
+        "predict": 0.83225,
         "quality": 0.991943359375
+      },
+      "cpu": {
+        "fit": 0.379125,
+        "predict": 0.125708,
+        "quality": 0.991943359375,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 1.325,
+        "predict": 0.393416,
+        "quality": 0.991943359375,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -440,14 +1065,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 32.703792,
-        "predict": 0.460416,
-        "quality": 0.97119140625
+        "fit": 21.396167,
+        "predict": 0.327167,
+        "quality": 0.97119140625,
+        "routes": [
+          "metal",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 446.705042,
-        "predict": 0.866792,
+        "fit": 427.752833,
+        "predict": 0.810458,
         "quality": 0.9688720703125
+      },
+      "cpu": {
+        "fit": 31.214917,
+        "predict": 0.363167,
+        "quality": 0.97119140625,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 21.908083,
+        "predict": 0.924542,
+        "quality": 0.97119140625,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -457,14 +1107,39 @@
       "d": 16,
       "metric": "R2",
       "pyrust": {
-        "fit": 32.517042,
-        "predict": 0.203791,
-        "quality": 0.9673468192514578
+        "fit": 21.670375,
+        "predict": 0.183709,
+        "quality": 0.9673468192514578,
+        "routes": [
+          "metal",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 409.151875,
-        "predict": 1.054875,
+        "fit": 393.171958,
+        "predict": 0.959917,
         "quality": 0.966722799117145
+      },
+      "cpu": {
+        "fit": 30.536791,
+        "predict": 0.188542,
+        "quality": 0.9673468192514578,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 21.539,
+        "predict": 1.10075,
+        "quality": 0.9673468192514578,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -474,14 +1149,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 130.634916,
-        "predict": 1.110834,
-        "quality": 0.93212890625
+        "fit": 116.817417,
+        "predict": 1.25825,
+        "quality": 0.93212890625,
+        "routes": [
+          "metal",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 3817.198292,
-        "predict": 4.040542,
+        "fit": 3654.294625,
+        "predict": 3.840041,
         "quality": 0.93194580078125
+      },
+      "cpu": {
+        "fit": 126.415,
+        "predict": 0.972875,
+        "quality": 0.93212890625,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 117.347167,
+        "predict": 2.267167,
+        "quality": 0.93212890625,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -491,14 +1191,39 @@
       "d": 16,
       "metric": "R2",
       "pyrust": {
-        "fit": 131.11475,
-        "predict": 1.2555,
-        "quality": 0.9072677024962045
+        "fit": 110.976875,
+        "predict": 1.04675,
+        "quality": 0.9072677024962045,
+        "routes": [
+          "metal",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 3856.066958,
-        "predict": 3.901209,
+        "fit": 3665.251167,
+        "predict": 3.620208,
         "quality": 0.9073964428531082
+      },
+      "cpu": {
+        "fit": 117.365584,
+        "predict": 0.99525,
+        "quality": 0.9072677024962045,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 109.63175,
+        "predict": 2.016791,
+        "quality": 0.9072677024962045,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -508,14 +1233,39 @@
       "d": 16,
       "metric": "accuracy",
       "pyrust": {
-        "fit": 170.479167,
-        "predict": 4.099834,
-        "quality": 0.95672607421875
+        "fit": 144.869334,
+        "predict": 3.225,
+        "quality": 0.95672607421875,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 1236.754,
-        "predict": 10.391334,
+        "fit": 1130.189833,
+        "predict": 9.875042,
         "quality": 0.95733642578125
+      },
+      "cpu": {
+        "fit": 157.035791,
+        "predict": 4.14075,
+        "quality": 0.95672607421875,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 145.86975,
+        "predict": 3.415209,
+        "quality": 0.95672607421875,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -525,14 +1275,39 @@
       "d": 16,
       "metric": "R2",
       "pyrust": {
-        "fit": 335.238667,
-        "predict": 1.941916,
-        "quality": 0.9841271333345417
+        "fit": 308.496542,
+        "predict": 1.810417,
+        "quality": 0.9841271333345417,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 3932.548792,
-        "predict": 13.377459,
+        "fit": 3800.096917,
+        "predict": 13.251583,
         "quality": 0.9843334329534738
+      },
+      "cpu": {
+        "fit": 318.140042,
+        "predict": 1.98375,
+        "quality": 0.9841271333345417,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 309.913875,
+        "predict": 2.149625,
+        "quality": 0.9841271333345417,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -542,14 +1317,39 @@
       "d": 16,
       "metric": "max abs error vs reference",
       "pyrust": {
-        "fit": 0.378416,
-        "predict": 0.052084,
-        "quality": 2.86102294921875e-06
+        "fit": 0.372792,
+        "predict": 0.056666,
+        "quality": 2.86102294921875e-06,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 0.686875,
-        "predict": 0.167875,
+        "fit": 0.697708,
+        "predict": 0.164958,
         "quality": 0.0
+      },
+      "cpu": {
+        "fit": 0.373959,
+        "predict": 0.048875,
+        "quality": 2.86102294921875e-06,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 3.753709,
+        "predict": 0.639291,
+        "quality": 2.86102294921875e-06,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 9.5367431640625e-07
       }
     },
     {
@@ -559,31 +1359,39 @@
       "d": 16,
       "metric": "max abs error vs reference",
       "pyrust": {
-        "fit": 0.60775,
-        "predict": 0.089583,
-        "quality": 4.76837158203125e-07
+        "fit": 0.544916,
+        "predict": 0.101084,
+        "quality": 4.76837158203125e-07,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 3.789542,
-        "predict": 0.242417,
+        "fit": 3.713,
+        "predict": 0.212292,
         "quality": 0.0
-      }
-    },
-    {
-      "name": "AgglomerativeClustering",
-      "n": 8192,
-      "m": 0,
-      "d": 6,
-      "metric": "adjusted Rand index",
-      "pyrust": {
-        "fit": 73.326792,
-        "predict": null,
-        "quality": 1.0
       },
-      "sklearn": {
-        "fit": 118.082291,
-        "predict": null,
-        "quality": 1.0
+      "cpu": {
+        "fit": 0.573958,
+        "predict": 0.089875,
+        "quality": 4.76837158203125e-07,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 1.706208,
+        "predict": 0.556709,
+        "quality": 4.76837158203125e-07,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -593,14 +1401,81 @@
       "d": 6,
       "metric": "adjusted Rand index",
       "pyrust": {
-        "fit": 21.25275,
+        "fit": 15.666542,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "metal",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "sklearn": {
+        "fit": 69.451042,
         "predict": null,
         "quality": 1.0
       },
+      "cpu": {
+        "fit": 20.7615,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 15.975792,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "metal",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      }
+    },
+    {
+      "name": "AgglomerativeClustering",
+      "n": 8192,
+      "m": 0,
+      "d": 6,
+      "metric": "adjusted Rand index",
+      "pyrust": {
+        "fit": 73.355958,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
       "sklearn": {
-        "fit": 71.116958,
+        "fit": 114.962917,
         "predict": null,
         "quality": 1.0
+      },
+      "cpu": {
+        "fit": 72.913167,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          null
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 78.579333,
+        "predict": null,
+        "quality": 1.0,
+        "routes": [
+          "metal",
+          null
+        ],
+        "max_cpu_delta": 0.0
       }
     },
     {
@@ -610,14 +1485,39 @@
       "d": 16,
       "metric": "adjusted Rand index",
       "pyrust": {
-        "fit": 1.5165,
-        "predict": 0.146833,
-        "quality": 1.0
+        "fit": 1.389708,
+        "predict": 0.34475,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
       },
       "sklearn": {
-        "fit": 4.320958,
-        "predict": 0.494584,
+        "fit": 4.150583,
+        "predict": 0.415292,
         "quality": 1.0
+      },
+      "cpu": {
+        "fit": 1.214541,
+        "predict": 0.1535,
+        "quality": 1.0,
+        "routes": [
+          "cpu",
+          "cpu"
+        ],
+        "max_cpu_delta": 0.0
+      },
+      "metal": {
+        "fit": 3.399,
+        "predict": 0.401917,
+        "quality": 1.0,
+        "routes": [
+          "metal",
+          "metal"
+        ],
+        "max_cpu_delta": 0.0
       }
     }
   ]

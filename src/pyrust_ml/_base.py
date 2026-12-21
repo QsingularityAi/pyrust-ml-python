@@ -1,16 +1,18 @@
 """A small estimator contract, with optional scikit-learn interoperability."""
 
 import inspect
+
 import numpy as np
+
 from . import _native
 
 try:
     from sklearn.base import (
         BaseEstimator,
         ClassifierMixin,
+        ClusterMixin,
         RegressorMixin,
         TransformerMixin,
-        ClusterMixin,
     )
 except ImportError:
 
@@ -68,7 +70,12 @@ def target(y, n, regression=False):
 
 
 class Model(BaseEstimator):
+    def __init__(self, *, backend="auto"):
+        self.backend = backend
+
     def _input(self, X, fit=False, check=True):
+        if self.backend not in ("auto", "cpu", "metal"):
+            raise ValueError("backend must be 'auto', 'cpu' or 'metal'")
         cols = getattr(X, "columns", None)
         raw = np.asarray(X)
         if raw.ndim != 2 or not raw.size or raw.dtype.kind not in "fiub":

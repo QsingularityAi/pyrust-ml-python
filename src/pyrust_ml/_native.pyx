@@ -14,7 +14,7 @@ cdef extern from "kernels/runtime.h" nogil:
     int neighbors(const float*,const float*,unsigned*,unsigned,unsigned,unsigned,unsigned)
     void classify(const float*,const float*,unsigned*,unsigned,unsigned,unsigned)
     void dbscan(const float*,unsigned*,unsigned*,unsigned char*,int*,unsigned,unsigned,unsigned,float)
-    void mst(const float*,unsigned*,float*,float*,unsigned*,unsigned,unsigned)
+    void mst(const float*,const float*,unsigned*,float*,float*,unsigned*,unsigned,unsigned)
     void scores(const float*,const float*,float*,unsigned,unsigned,unsigned)
 
 cdef void shape(const float[:,::1] x) except *:
@@ -125,7 +125,7 @@ def bayes(const float[:,::1] x, const float[::1] params,unsigned k):
         classify(&x[0,0],&params[0],&ids[0],x.shape[0],x.shape[1],k)
     return out
 
-def density(const float[:,::1] x, float eps, unsigned minimum):
+def density(const float[:,::1] x, float eps, unsigned minimum, graph=None):
     shape(x)
     cdef unsigned n=x.shape[0]
     if n>16384 or minimum==0 or not eps>0:
@@ -136,13 +136,25 @@ def density(const float[:,::1] x, float eps, unsigned minimum):
     cdef unsigned char[::1] active=core
     cdef unsigned[::1] stack=np.empty(n,np.uint32)
     cdef unsigned[:,::1] bits=np.empty((n,(n+31)//32),np.uint32)
+    cdef const float *src=&x[0,0]
+    if graph is not None:
+        if graph.shape!=(n,(n+31)//32): raise ValueError("Invalid radius graph")
+        bits=np.array(graph,dtype=np.uint32,copy=True,order="C")
+        if n%32:
+            for i in range(n):
+                if bits[i,(n-1)//32]>>(n%32): raise ValueError("Invalid radius mask")
+        src=NULL
     with nogil:
-        dbscan(&x[0,0],&bits[0,0],&stack[0],&active[0],&out[0],n,x.shape[1],minimum,eps*eps)
+        dbscan(src,&bits[0,0],&stack[0],&active[0],&out[0],n,x.shape[1],minimum,eps*eps)
     return labels,np.flatnonzero(core)
 
-def spanning(const float[:,::1] x):
+def spanning(const float[:,::1] x, const float[:,::1] matrix=None):
     shape(x)
     cdef unsigned n=x.shape[0]
+    cdef const float *mat=NULL
+    if matrix is not None:
+        if matrix.shape[0]!=n or matrix.shape[1]!=n: raise ValueError("Expected square distance matrix")
+        mat=&matrix[0,0]
     edges=np.zeros((n,2),np.uint32)
     distances=np.empty(n,np.float32)
     cdef unsigned[:,::1] e=edges
@@ -150,21 +162,25 @@ def spanning(const float[:,::1] x):
     cdef float[::1] best=np.empty(n,np.float32)
     cdef unsigned[::1] src=np.zeros(n,np.uint32)
     with nogil:
-        mst(&x[0,0],&e[0,0],&dist[0],&best[0],&src[0],n,x.shape[1])
+        mst(&x[0,0],mat,&e[0,0],&dist[0],&best[0],&src[0],n,x.shape[1])
     return edges[:-1],distances[:-1]
 
 cdef extern from "kernels/runtime.h" nogil:
-    double objective(const float*,const double*,const double*,double*,unsigned,unsigned,int,int)
+    double objective(const float*,const double*,const double*,const double*,double*,unsigned,unsigned,int,int)
 
 def loss(const float[:,::1] x,const double[::1] y,const double[::1] w,
-         double[:,::1] buf,bint hinge,bint derivatives):
+         double[:,::1] buf,bint hinge,bint derivatives,const double[::1] logits=None):
     shape(x)
     cdef Py_ssize_t q=x.shape[1]+1
     if q>1025 or w.shape[0]!=q or y.shape[0]!=x.shape[0] or buf.shape[0]!=12 or buf.shape[1]!=q*q+q+1:
         raise ValueError("Invalid Newton workspace or more than 1024 features")
+    cdef const double *scores_ptr=NULL
+    if logits is not None:
+        if logits.shape[0]!=x.shape[0]: raise ValueError("Invalid logits")
+        scores_ptr=&logits[0]
     cdef double value
     with nogil:
-        value=objective(&x[0,0],&y[0],&w[0],&buf[0,0],x.shape[0],q-1,hinge,derivatives)
+        value=objective(&x[0,0],&y[0],&w[0],scores_ptr,&buf[0,0],x.shape[0],q-1,hinge,derivatives)
     return value
 
 def grouped(const float[:,::1] x,const unsigned[::1] ids,unsigned k):
@@ -304,7 +320,7 @@ def walk(const float[:,::1] x,const double[:,::1] nodes):
     return values
 
 cdef extern from "kernels/runtime.h" nogil:
-    void linear_predict(const float*,const double*,double,double*,unsigned,unsigned)
+    int linear_predict(const float*,const double*,double,double*,unsigned,unsigned)
 
 def linear(const float[:,::1] x,const double[::1] weights,double bias):
     shape(x)
@@ -312,8 +328,10 @@ def linear(const float[:,::1] x,const double[::1] weights,double bias):
         raise ValueError("Invalid weights")
     result=np.empty(x.shape[0])
     cdef double[::1] out=result
+    cdef int ok
     with nogil:
-        linear_predict(&x[0,0],&weights[0],bias,&out[0],x.shape[0],x.shape[1])
+        ok=linear_predict(&x[0,0],&weights[0],bias,&out[0],x.shape[0],x.shape[1])
+    status(ok)
     return result
 
 cdef long long root(long long[::1] parents,long long i) except -1:
@@ -344,3 +362,33 @@ def merge(const unsigned[:,::1] edges,Py_ssize_t clusters):
             children[i,1]=b
             p[a]=p[b]=n+i
     return tree,np.unique(labels,return_inverse=True)[1]
+
+def merge_stripes(const unsigned[:,:,:,::1] candidates, unsigned m):
+    """Positive float distance bits sort as unsigned integers, ties by row."""
+    cdef Py_ssize_t n=candidates.shape[0], lanes=candidates.shape[1], k=candidates.shape[2]
+    if candidates.shape[3]!=2 or k<1 or k>16 or lanes<1 or not m:
+        raise ValueError("Invalid candidate layout")
+    out=np.empty((n,k),np.uint32)
+    cdef unsigned[:,::1] ids=out
+    cdef unsigned best[16]
+    cdef unsigned dist,idx
+    cdef Py_ssize_t row,lane,h,j
+    with nogil:
+        for row in range(n):
+            for j in range(k):
+                best[j]=<unsigned>-1
+                ids[row,j]=m
+            for lane in range(lanes):
+                for j in range(k):
+                    dist=candidates[row,lane,j,0]
+                    idx=candidates[row,lane,j,1]
+                    if idx>=m or dist>best[k-1] or (dist==best[k-1] and idx>=ids[row,k-1]): break
+                    h=k-1
+                    while h and (dist<best[h-1] or (dist==best[h-1] and idx<ids[row,h-1])):
+                        best[h]=best[h-1]
+                        ids[row,h]=ids[row,h-1]
+                        h-=1
+                    best[h]=dist
+                    ids[row,h]=idx
+            if ids[row,k-1]>=m: raise ValueError("Insufficient candidates")
+    return out

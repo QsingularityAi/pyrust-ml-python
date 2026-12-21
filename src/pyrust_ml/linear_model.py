@@ -1,13 +1,15 @@
 import numpy as np
+
 from . import _native
 from ._base import (
-    Model,
     ClassifierMixin,
+    Model,
     RegressorMixin,
     positive,
-    target,
     probabilities,
+    target,
 )
+from .backend import dispatch
 
 
 class LinearRegression(RegressorMixin, Model):
@@ -17,7 +19,7 @@ class LinearRegression(RegressorMixin, Model):
         y = np.ascontiguousarray(target(y, n, True))
         base = y.mean()
         if n > d and d <= 1024:
-            stats = _native.stats(x, True)
+            stats = dispatch(self, True, "stats", x.size * d, _native.stats, x, True)
             mean = stats[:d]
             lower = np.tril(stats[d:].reshape(d, d))
             gram = lower + np.tril(lower, -1).T
@@ -32,19 +34,31 @@ class LinearRegression(RegressorMixin, Model):
             except np.linalg.LinAlgError:
                 pass
         _native.check(x)
+        x = dispatch(self, True, "store", x.size, lambda a: a, x)
         mean = x.mean(axis=0, dtype=float)
         self.coef_ = np.linalg.lstsq(x - mean, y - base, rcond=None)[0]
         self.intercept_ = base - mean @ self.coef_
         return self
 
     def predict(self, X):
-        return _native.linear(self._input(X), self.coef_, self.intercept_)
+        x = self._input(X, check=False)
+        return dispatch(
+            self,
+            False,
+            "linear",
+            x.size,
+            _native.linear,
+            x,
+            self.coef_,
+            self.intercept_,
+        )
 
 
 class _LinearClassifier(ClassifierMixin, Model):
     _hinge = False
 
-    def __init__(self, C=1.0, *, max_iter=100, tol=1e-4):
+    def __init__(self, C=1.0, *, max_iter=100, tol=1e-4, backend="auto"):
+        self.backend = backend
         self.C = C
         self.max_iter = max_iter
         self.tol = tol
@@ -67,7 +81,19 @@ class _LinearClassifier(ClassifierMixin, Model):
             signs = np.where(ids == c, 1.0, -1.0)
 
             def evaluate(w, derivatives):
-                obj = _native.loss(x, signs, w, buf, self._hinge, derivatives)
+                obj = dispatch(
+                    self,
+                    True,
+                    "loss",
+                    x.size,
+                    _native.loss,
+                    x,
+                    signs,
+                    w,
+                    buf,
+                    self._hinge,
+                    derivatives,
+                )
                 return obj + 0.5 * np.dot(w * penalty, w)
 
             for iteration in range(positive(self.max_iter)):
@@ -99,10 +125,28 @@ class _LinearClassifier(ClassifierMixin, Model):
         return self
 
     def decision_function(self, X):
-        x = self._input(X)
+        x = self._input(X, check=len(self.classes_) != 2)
         if len(self.classes_) == 2:
-            return _native.linear(x, self.coef_[0], self.intercept_[0])
-        return x @ self.coef_.T + self.intercept_
+            return dispatch(
+                self,
+                False,
+                "linear",
+                x.size,
+                _native.linear,
+                x,
+                self.coef_[0],
+                self.intercept_[0],
+            )
+        return dispatch(
+            self,
+            False,
+            "linear",
+            x.size * len(self.classes_),
+            lambda x, w, b: x @ w.T + b,
+            x,
+            self.coef_,
+            self.intercept_,
+        )
 
     def predict(self, X):
         z = self.decision_function(X)

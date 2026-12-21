@@ -3,11 +3,11 @@
 Train tabular models on an Apple Silicon Mac from a Python script, Conda
 environment or Jupyter notebook. This is the native Python companion to
 [PyRust ML](https://github.com/QsingularityAi/pyrust-ml). It runs locally on
-the ARM64 CPU with NumPy, compiled PyRust kernels, NEON and Apple libdispatch.
-It needs no Node.js, browser, cloud service or GPU. Use standard CPython
+Apple Silicon with NumPy, native NEON CPU kernels and optional Metal GPU
+acceleration. It needs no Node.js, browser or cloud service. Use standard CPython
 3.11–3.14 on arm64 macOS 12 or newer.
 
-[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.1.0) · [Contributing](CONTRIBUTING.md)
+[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.1.1) · [Contributing](CONTRIBUTING.md)
 
 ## Install in an active Conda environment
 
@@ -17,7 +17,7 @@ The package is distributed via GitHub Releases.
 
 ```sh
 python -c "import platform; print(platform.machine())"
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.0/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.1/install.txt
 python -c "import pyrust_ml; print(pyrust_ml.__version__)"
 ```
 
@@ -25,7 +25,7 @@ In an existing notebook, use the following cell and restart the kernel
 if you already imported an older version.
 
 ```python
-%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.0/install.txt
+%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.1/install.txt
 ```
 
 ## Start a new notebook environment
@@ -33,7 +33,7 @@ if you already imported an older version.
 ```sh
 conda create -n pyrust-ml python=3.13 pip numpy pandas jupyterlab ipykernel -y
 conda activate pyrust-ml
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.0/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.1.1/install.txt
 python -m ipykernel install --user --name pyrust-ml --display-name "Python (PyRust ML)"
 jupyter lab
 ```
@@ -65,6 +65,57 @@ Already using scikit-learn? Keep its splitters, metrics, pipelines and
 GridSearchCV. Change supported estimator imports from `sklearn` to
 `pyrust_ml`. Install scikit-learn 1.6+ before importing PyRust ML to enable
 its estimator mixins. The native estimators also work with NumPy alone.
+
+## Choose a backend
+
+All estimators default to `backend="auto"`. Selection uses operation-specific
+work estimates, feature count, tree depth, neighborhood size and memory limits.
+The decision is independent for training and each inference batch. These are
+heuristics tuned on an M4 Pro. Smaller batches often run faster on the CPU.
+Use the two explicit modes to measure your own data.
+
+```python
+import pyrust_ml as pm
+
+print(pm.metal_available())
+forest = pm.RandomForestClassifier(n_estimators=15, random_state=42, backend="auto")
+forest.fit(X[:8000], y[:8000])
+predictions = forest.predict(X[8000:])
+print(forest.fit_backend_, forest.predict_backend_)
+```
+
+- `"cpu"` uses native ARM64 and NumPy without initializing Metal.
+- `"metal"` requires a working GPU device and runs the supported parallel
+  stages there. The first call compiles the bundled Metal shaders. The
+  library caches pipelines and waits for results before returning.
+- `"auto"` retries on CPU if Metal is unavailable or a dispatch exceeds its
+  512 MiB aggregate buffer budget. Explicit Metal mode raises an error in
+  these cases. CPU-only systems on supported Macs still work.
+- `fit_backend_` and `predict_backend_` identify the last dispatched operation
+  of each kind. DBSCAN and single linkage only fit. Inverse transforms
+  remain NumPy operations. Choose the backend per step in pipelines.
+
+### What runs on Metal
+
+| Models | Training | Prediction or transform |
+|---|---|---|
+| LinearRegression, PCA | Centered scatter for tall data, layout conversion on least-squares fallback | Affine scores or centered projections |
+| LogisticRegression, LinearSVC | Margins in Newton iterations and line searches | Affine scores |
+| StandardScaler | Centered variance blocks | Centering and scaling |
+| GaussianNB, NearestCentroid | Grouped sums and Gaussian scatter | Gaussian scores or nearest center |
+| KNeighborsClassifier, KNeighborsRegressor | Training matrix transpose | Striped neighbor ranking or distance slabs |
+| Decision trees, random forests, gradient boosting | Feature binning | Batched tree traversal |
+| KMeans | Seed distances and Lloyd assignment | Nearest center |
+| DBSCAN, AgglomerativeClustering | Radius bitmap or pairwise distances | — |
+
+Metal execution is hybrid. The CPU retains double-precision solves, gradient
+and Hessian reductions, cluster updates, graph traversal, tree construction,
+leaf values and final voting. Metal uses pairs of floats for sensitive sums.
+Results can differ slightly in floating point, especially for ill-conditioned
+data, nearly tied decisions or repeated PCA eigenvalues. Compare on a
+validation split before switching. Single linkage on Metal needs quadratic
+distance storage, so auto uses the linear-workspace CPU implementation
+for very large inputs.
 
 ## Supported estimators
 

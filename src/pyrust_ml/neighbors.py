@@ -1,29 +1,43 @@
 import numpy as np
+
 from . import _native
-from ._base import Model, ClassifierMixin, RegressorMixin, positive, target
+from ._base import ClassifierMixin, Model, RegressorMixin, positive, target
+from .backend import dispatch
 
 
 class NearestCentroid(ClassifierMixin, Model):
     def fit(self, X, y):
         x = self._input(X, fit=True)
         ids = self._encode(y, len(x))
-        self.centroids_, _ = _native.centers(x, ids, len(self.classes_))
+        self.centroids_, _ = dispatch(
+            self, True, "centers", x.size, _native.centers, x, ids, len(self.classes_)
+        )
         return self
 
     def predict(self, X):
-        ids, _ = _native.assign(self._input(X), self.centroids_)
+        x = self._input(X)
+        ids, _ = dispatch(
+            self,
+            False,
+            "assign",
+            x.size * len(self.centroids_),
+            _native.assign,
+            x,
+            self.centroids_,
+        )
         return self.classes_[ids]
 
 
 class _Neighbors(Model):
-    def __init__(self, n_neighbors=5):
+    def __init__(self, n_neighbors=5, *, backend="auto"):
+        self.backend = backend
         self.n_neighbors = n_neighbors
 
     def fit(self, X, y):
         x = self._input(X, fit=True)
         if positive(self.n_neighbors) > len(x):
             raise ValueError("More neighbors than training samples")
-        self._x = x.copy()
+        self._x = dispatch(self, True, "store", x.size, np.copy, x)
         self._y = (
             self._encode(y, len(x))
             if isinstance(self, ClassifierMixin)
@@ -32,8 +46,22 @@ class _Neighbors(Model):
         return self
 
     def _labels(self, X):
+        x = self._input(X)
+
+        def cpu(x, train, k):
+            return _native.topk(x, np.ascontiguousarray(train), k)
+
         return self._y[
-            _native.topk(self._input(X), self._x, positive(self.n_neighbors))
+            dispatch(
+                self,
+                False,
+                "topk",
+                x.size * len(self._x),
+                cpu,
+                x,
+                self._x,
+                positive(self.n_neighbors),
+            )
         ]
 
 

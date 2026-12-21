@@ -38,3 +38,17 @@ wheels outside the source tree and verify the extension's dynamic libraries
 with `otool -L`. Run `python scripts/install_manifest.py` with all four
 wheels in dist before tagging. Publish those exact files to preserve the
 hashes in install.txt.
+
+## Metal testing
+
+The extension links Apple Metal and Foundation. The Objective-C bridge in
+`kernels/bridge.m` compiles the bundled `compute.metal` at runtime. The
+Python wrappers in `_metal.py` own dispatch shapes and validate buffers.
+Keep the argument order and byte widths synchronized across all three files.
+Change selection thresholds in `backend.py` only after measuring full calls
+including CPU stages and synchronization.
+
+Run the tests on a Mac with an accessible Metal device before release.
+Hardware tests skip when no GPU is available, including on some hosted
+runners. Verify `python -c "import pyrust_ml as p; assert p.metal_available()"`
+first. The full benchmark requires a GPU and checks each backend against CPU.

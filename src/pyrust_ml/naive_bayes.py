@@ -1,10 +1,13 @@
 import numpy as np
+
 from . import _native
-from ._base import Model, ClassifierMixin, probabilities
+from ._base import ClassifierMixin, Model, probabilities
+from .backend import dispatch
 
 
 class GaussianNB(ClassifierMixin, Model):
-    def __init__(self, *, var_smoothing=1e-9):
+    def __init__(self, *, var_smoothing=1e-9, backend="auto"):
+        self.backend = backend
         self.var_smoothing = var_smoothing
 
     def fit(self, X, y):
@@ -12,7 +15,9 @@ class GaussianNB(ClassifierMixin, Model):
         if not np.isfinite(self.var_smoothing) or self.var_smoothing <= 0:
             raise ValueError("var_smoothing must be positive")
         ids = self._encode(y, len(x))
-        mean, ss, count = _native.grouped(x, ids, len(self.classes_))
+        mean, ss, count = dispatch(
+            self, True, "grouped", x.size, _native.grouped, x, ids, len(self.classes_)
+        )
         self.class_count_, self.class_prior_, self.theta_ = count, count / len(x), mean
         center = self.class_prior_ @ mean
         variance = (ss + count[:, None] * (mean - center) ** 2).sum(axis=0) / len(x)
@@ -26,14 +31,40 @@ class GaussianNB(ClassifierMixin, Model):
 
     def predict(self, X):
         x = self._input(X)
-        return self.classes_[_native.bayes(x, self._p, len(self.classes_))]
+        return self.classes_[
+            dispatch(
+                self,
+                False,
+                "bayes",
+                x.size * len(self.classes_),
+                _native.bayes,
+                x,
+                self._p,
+                len(self.classes_),
+            )
+        ]
 
     def predict_proba(self, X):
         x = self._input(X)
-        z = np.column_stack(
-            [
-                a - 0.5 * ((x - u) ** 2 / v).sum(axis=1)
-                for a, u, v in zip(self._log, self.theta_, self.var_)
-            ]
+
+        def cpu(x, mean, precision, prior):
+            return np.column_stack(
+                [
+                    a - ((x - u) ** 2 * v).sum(axis=1)
+                    for a, u, v in zip(prior, mean, precision)
+                ]
+            )
+
+        return probabilities(
+            dispatch(
+                self,
+                False,
+                "gaussian",
+                x.size * len(self.classes_),
+                cpu,
+                x,
+                self.theta_,
+                0.5 / self.var_,
+                self._log,
+            )
         )
-        return probabilities(z)

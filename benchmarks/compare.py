@@ -1,15 +1,17 @@
 """Paired end-to-end timings on seeded float32 inputs, including output creation."""
 
+import json
+import platform
+import subprocess
 from importlib import import_module
 from pathlib import Path
-import platform
-import json
 from statistics import median
 from time import perf_counter_ns
 
 import numpy as np
 import sklearn
 from sklearn.metrics import adjusted_rand_score, r2_score
+
 import pyrust_ml as pm
 
 
@@ -69,53 +71,78 @@ def compare(cls, ref, large):
         y = (y > 0).astype(np.int32)
     x, q = data[:n], data[n:]
     train = None if cluster or transform else y[:n]
-    times = [[], []]
-    outputs = [None, None]
+    keys = ("pyrust", "sklearn", "cpu", "metal")
+    times = {key: [] for key in keys}
+    outputs = {}
+    routes = {}
     for trial in range(4):
-        for i in (trial % 2, 1 - trial % 2):
-            estimator = (cls, ref)[i](**opts)
+        for key in keys[trial:] + keys[:trial]:
+            if key == "sklearn":
+                estimator = ref(**opts)
+            else:
+                estimator = cls(**opts, backend="auto" if key == "pyrust" else key)
             start = perf_counter_ns()
             estimator.fit(x, train)
             mid = perf_counter_ns()
-            outputs[i] = (
+            result = (
                 (estimator.transform(q) if transform else estimator.predict(q))
                 if m
                 else estimator.labels_
             )
             end = perf_counter_ns()
+            outputs[key] = result
+            if key != "sklearn":
+                routes[key] = [
+                    estimator.fit_backend_,
+                    estimator.predict_backend_ if m else None,
+                ]
+                if key != "pyrust":
+                    assert routes[key] == [key, key if m else None]
             if trial:
-                times[i].append(((mid - start) / 1e6, (end - mid) / 1e6))
-    a, b = outputs
-    assert a.shape == b.shape and np.isfinite(a).all() and np.isfinite(b).all()
-    if transform:
-        if name == "PCA":
-            a = a * np.where(np.sum(a * b, axis=0) < 0, -1, 1)
-        metric, scores = "max abs error vs reference", [float(np.abs(a - b).max()), 0.0]
-    elif cluster:
-        truth = np.arange(n, n + m) % 8 if m else np.arange(n) % 8
-        metric, scores = (
-            "adjusted Rand index",
-            [adjusted_rand_score(truth, z) for z in outputs],
-        )
-    elif reg:
-        metric, scores = "R2", [r2_score(y[n:], z) for z in outputs]
-    else:
-        metric, scores = "accuracy", [float(np.mean(y[n:] == z)) for z in outputs]
-    row = dict(name=name, n=n, m=m, d=d, metric=metric)
-    for key, measurements, quality in zip(("pyrust", "sklearn"), times, scores):
+                times[key].append(((mid - start) / 1e6, (end - mid) / 1e6))
+    row = dict(name=name, n=n, m=m, d=d)
+    for key, a in outputs.items():
+        b = outputs["sklearn"]
+        assert a.shape == b.shape and np.isfinite(a).all()
+        if transform:
+            if name == "PCA":
+                a = a * np.where(np.sum(a * b, axis=0) < 0, -1, 1)
+            metric, score = "max abs error vs reference", np.abs(a - b).max()
+        elif cluster:
+            truth = np.arange(n, n + m) % 8 if m else np.arange(n) % 8
+            metric, score = "adjusted Rand index", adjusted_rand_score(truth, a)
+        elif reg:
+            metric, score = "R2", r2_score(y[n:], a)
+        else:
+            metric, score = "accuracy", np.mean(y[n:] == a)
+        row["metric"] = metric
         row[key] = dict(
-            fit=median(v[0] for v in measurements),
-            predict=median(v[1] for v in measurements) if m else None,
-            quality=float(quality),
+            fit=median(v[0] for v in times[key]),
+            predict=median(v[1] for v in times[key]) if m else None,
+            quality=float(score),
         )
+        if key != "sklearn":
+            row[key]["routes"] = routes[key]
+            diff = np.abs(outputs[key].astype(float) - outputs["cpu"])
+            row[key]["max_cpu_delta"] = float(diff.max())
+            if transform or reg:
+                np.testing.assert_allclose(
+                    outputs[key], outputs["cpu"], rtol=1e-6, atol=2e-6
+                )
+            else:
+                np.testing.assert_array_equal(outputs[key], outputs["cpu"])
     return row
 
 
 def main():
     dest = Path(__file__).resolve().parent
+    assert pm.metal_available(), "All-backend benchmark requires a Metal device"
     rows = []
     meta = dict(
         platform=platform.platform(),
+        cpu=subprocess.check_output(
+            ["sysctl", "-n", "machdep.cpu.brand_string"], text=True
+        ).strip(),
         python=platform.python_version(),
         numpy=np.__version__,
         sklearn=sklearn.__version__,

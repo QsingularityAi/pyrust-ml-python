@@ -1,18 +1,34 @@
 import numpy as np
+
 from . import _native
-from ._base import Model, ClassifierMixin, RegressorMixin, positive, target
-from .tree import DecisionTreeClassifier, DecisionTreeRegressor, _grid, _grow, _depth
+from ._base import ClassifierMixin, Model, RegressorMixin, positive, target
+from .tree import (
+    DecisionTreeClassifier,
+    DecisionTreeRegressor,
+    _depth,
+    _grid,
+    _grow,
+    _walks,
+)
 
 
 class RandomForestClassifier(DecisionTreeClassifier):
-    def __init__(self, n_estimators=100, *, max_depth=8, random_state=None):
-        super().__init__(max_depth=max_depth, random_state=random_state)
+    def __init__(
+        self, n_estimators=100, *, max_depth=8, random_state=None, backend="auto"
+    ):
+        super().__init__(
+            max_depth=max_depth, random_state=random_state, backend=backend
+        )
         self.n_estimators = n_estimators
 
 
 class RandomForestRegressor(DecisionTreeRegressor):
-    def __init__(self, n_estimators=100, *, max_depth=8, random_state=None):
-        super().__init__(max_depth=max_depth, random_state=random_state)
+    def __init__(
+        self, n_estimators=100, *, max_depth=8, random_state=None, backend="auto"
+    ):
+        super().__init__(
+            max_depth=max_depth, random_state=random_state, backend=backend
+        )
         self.n_estimators = n_estimators
 
 
@@ -22,10 +38,17 @@ def _sigmoid(z):
 
 class _Boost(Model):
     def __init__(
-        self, *, n_estimators=100, max_depth=3, learning_rate=0.1, random_state=None
+        self,
+        *,
+        n_estimators=100,
+        max_depth=3,
+        learning_rate=0.1,
+        random_state=None,
+        backend="auto",
     ):
         self.n_estimators = n_estimators
         self.max_depth = max_depth
+        self.backend = backend
         self.learning_rate = learning_rate
         self.random_state = random_state
 
@@ -46,7 +69,7 @@ class _Boost(Model):
             self.base_ = y.mean()
         scores = np.full(n, self.base_)
         self.estimators_ = []
-        grid = _grid(x)
+        grid = _grid(self, x)
         ids = np.arange(n, dtype=np.int64)
         for _ in range(positive(self.n_estimators)):
             predictions = _sigmoid(scores) if binary else scores
@@ -67,9 +90,7 @@ class _Boost(Model):
 
     def _scores(self, X):
         x = self._input(X)
-        return self.base_ + self.learning_rate * sum(
-            _native.walk(x, t) for t in self.estimators_
-        )
+        return self.base_ + self.learning_rate * sum(_walks(self, x, self.estimators_))
 
 
 class GradientBoostingRegressor(RegressorMixin, _Boost):

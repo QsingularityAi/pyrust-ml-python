@@ -1,2 +1,2 @@
-recursive-include src/pyrust_ml *.pyx *.h *.pyr *.c
+recursive-include src/pyrust_ml *.pyx *.h *.pyr *.c *.m *.metal
 include LICENSE

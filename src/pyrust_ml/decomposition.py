@@ -1,10 +1,13 @@
 import numpy as np
+
 from . import _native
 from ._base import Model, TransformerMixin, positive
+from .backend import dispatch
 
 
 class PCA(TransformerMixin, Model):
-    def __init__(self, n_components=None):
+    def __init__(self, n_components=None, *, backend="auto"):
+        self.backend = backend
         self.n_components = n_components
 
     def fit(self, X, y=None):
@@ -13,7 +16,7 @@ class PCA(TransformerMixin, Model):
         k = min(n, d) if self.n_components is None else positive(self.n_components)
         if n < 2 or k > min(n, d):
             raise ValueError("Invalid PCA dimensions")
-        stats = _native.stats(x, True)
+        stats = dispatch(self, True, "stats", x.size * d, _native.stats, x, True)
         self.mean_ = stats[:d].copy()
         values, vectors = np.linalg.eigh(stats[d:].reshape(d, d), UPLO="L")
         basis = vectors.T[::-1][:k].copy()
@@ -27,8 +30,17 @@ class PCA(TransformerMixin, Model):
         return self
 
     def transform(self, X):
-        return _native.transform(
-            self._input(X, check=False), self.mean_, weights=self.components_
+        x = self._input(X, check=False)
+        return dispatch(
+            self,
+            False,
+            "transform",
+            x.size * self.n_components_,
+            _native.transform,
+            x,
+            self.mean_,
+            None,
+            self.components_,
         )
 
     def inverse_transform(self, X):

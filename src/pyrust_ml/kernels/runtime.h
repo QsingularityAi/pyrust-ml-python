@@ -143,7 +143,8 @@ static void classify(const float*x,const float*p,unsigned*out,unsigned n,unsigne
 static void dbscan(const float*x,unsigned*bits,unsigned*stack,unsigned char*core,
                    int*out,unsigned n,unsigned d,unsigned k,float m) {
         const size_t words=(n+31)/32;
-        if(n<256) radius_graph(x,bits,n,d,m);
+        if(!x) { /* Metal has filled the bitmap. */ }
+        else if(n<256) radius_graph(x,bits,n,d,m);
         else dispatch_apply(32,DISPATCH_APPLY_AUTO,^(size_t b){
             unsigned lo=n*b/32,hi=n*(b+1)/32;
             radius_rows(x+lo*d,x,bits+lo*words,hi-lo,n,d,m);
@@ -179,7 +180,7 @@ static void dbscan(const float*x,unsigned*bits,unsigned*stack,unsigned char*core
 
 // Weighted scatter for a damped Newton step. The last column is the bias.
 // Only the lower triangle is used. Each shard owns its reduction buffer.
-static double objective(const float*x,const double*y,const double*w,double*buffer,
+static double objective(const float*x,const double*y,const double*w,const double*logits,double*buffer,
                         unsigned n,unsigned d,int hinge,int derivatives) {
     const size_t q=d+1,stride=q*q+q+1;
     const unsigned parts=partitions(derivatives?(size_t)n*d*d:(size_t)n*d,n);
@@ -188,8 +189,8 @@ static double objective(const float*x,const double*y,const double*w,double*buffe
         if(derivatives) memset(g,0,(stride-1)*sizeof(double));
         for(size_t i=n*b/parts;i<n*(b+1)/parts;i++){
             const float *r=x+i*d;
-            double z=w[d];
-            for(unsigned j=0;j<d;j++) z+=r[j]*w[j];
+            double z=logits?logits[i]:w[d];
+            if(!logits) for(unsigned j=0;j<d;j++) z+=r[j]*w[j];
             double margin=y[i]*z,grad,weight;
             if(hinge) {
                 if(margin>=1) continue;
@@ -217,10 +218,14 @@ static double objective(const float*x,const double*y,const double*w,double*buffe
     return buffer[stride-1];
 }
 
-static void linear_predict(const float*x,const double*w,double bias,double*out,unsigned n,unsigned d) {
-    unsigned parts=partitions((size_t)n*d,n);
+static int linear_predict(const float*x,const double*w,double bias,double*out,unsigned n,unsigned d) {
+    unsigned parts=n>=4096?8:1;
+    int flags[8],*ok=flags;
+    float limit=sqrt(3e38/d)/2;
     void (^run)(size_t)=^(size_t b){
-        for(size_t i=n*b/parts;i<n*(b+1)/parts;i++) {
+        unsigned l=n*b/parts,h=n*(b+1)/parts;
+        ok[b]=valid(x+l*d,(h-l)*d,limit);
+        for(size_t i=l;i<h;i++) {
             const float *r=x+i*d;
             float64x2_t a=vdupq_n_f64(0),c=a;
             unsigned j=0;
@@ -235,6 +240,8 @@ static void linear_predict(const float*x,const double*w,double bias,double*out,u
         }
     };
     if(parts==1) run(0); else dispatch_apply(parts,DISPATCH_APPLY_AUTO,run);
+    for(unsigned b=0;b<parts;b++) if(!ok[b]) return 0;
+    return 1;
 }
 
 // Each subtree follows forward offsets. Validate the layout once per call
