@@ -1,12 +1,19 @@
+import os
 import platform
 import sys
-from setuptools import Extension, setup
-from Cython.Build import cythonize
 
 if sys.platform != "darwin" or platform.machine() != "arm64":
     raise RuntimeError(
         "Use native arm64 macOS Python on Apple Silicon, outside Rosetta."
     )
+# Universal2 Python otherwise also compiles the NEON sources for Intel.
+os.environ["ARCHFLAGS"] = "-arch arm64"
+os.environ["_PYTHON_HOST_PLATFORM"] = "macosx-12.0-arm64"
+os.environ["MACOSX_DEPLOYMENT_TARGET"] = "12.0"
+
+from setuptools import Extension, setup
+from Cython.Build import cythonize
+
 ext = Extension(
     "pyrust_ml._native",
     ["src/pyrust_ml/_native.pyx"],
