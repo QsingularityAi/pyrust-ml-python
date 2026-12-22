@@ -2,6 +2,7 @@
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
 #include <stdio.h>
+#include <string.h>
 #include <math.h>
 extern int metal_means(const float *, double *, unsigned, unsigned, float);
 extern int valid(const float *, unsigned, float);
@@ -161,19 +162,30 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
             (uint64_t)params[0]*params[1]*sizeof(float)!=sizes[0]))
             return fail(msg,nil,"Invalid input size");
         double start=tracing ? NSProcessInfo.processInfo.systemUptime : 0;
-        NSString *key = [NSString stringWithUTF8String:name];
-        NSError *error = nil;
-        id<MTLComputePipelineState> pipeline;
-        @synchronized(pipelines) {
-            pipeline = pipelines[key];
-            if (!pipeline) {
-                id<MTLFunction> fn = [library newFunctionWithName:key];
-                if (!fn) return fail(msg, nil, "Unknown Metal kernel");
-                pipeline = [device newComputePipelineStateWithFunction:fn error:&error];
-                [fn release];
-                if (!pipeline) return fail(msg, error, "Cannot create pipeline");
-                pipelines[key] = pipeline;
-                [pipeline release];
+        // Borrow the last pipeline on this thread. The process-wide dictionary
+        // retains every compiled pipeline for the lifetime of the library.
+        static _Thread_local char last_name[64];
+        static _Thread_local id<MTLComputePipelineState> last_pipeline;
+        id<MTLComputePipelineState> pipeline=last_pipeline;
+        if (!pipeline || strcmp(name,last_name)) {
+            NSString *key = [NSString stringWithUTF8String:name];
+            NSError *error = nil;
+            @synchronized(pipelines) {
+                pipeline = pipelines[key];
+                if (!pipeline) {
+                    id<MTLFunction> fn = [library newFunctionWithName:key];
+                    if (!fn) return fail(msg, nil, "Unknown Metal kernel");
+                    pipeline = [device newComputePipelineStateWithFunction:fn error:&error];
+                    [fn release];
+                    if (!pipeline) return fail(msg, error, "Cannot create pipeline");
+                    pipelines[key] = pipeline;
+                    [pipeline release];
+                }
+            }
+            size_t length=strlen(name);
+            if(length<sizeof(last_name)) {
+                memcpy(last_name,name,length+1);
+                last_pipeline=pipeline;
             }
         }
         if (!strcmp(name,"cross_vec") && pipeline.threadExecutionWidth!=32)

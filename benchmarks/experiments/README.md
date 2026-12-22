@@ -88,11 +88,11 @@ rows features operation p10 median p90
 binary centroid reductions, indicator label decoding and fixed-width
 two-component PCA. Metal won 44 of the 68 paired comparisons. The final
 build adds specialized NEON updates for the Newton solvers and a bound
-on transform output magnitudes. See the [published measurements](../RESULTS.md)
-and the [two regressions](../REGRESSIONS.md). The release uses the final
+on transform output magnitudes. See the [published measurements](https://github.com/QsingularityAi/pyrust-ml-python/blob/v0.2.3/benchmarks/RESULTS.md)
+and the [two regressions](https://github.com/QsingularityAi/pyrust-ml-python/blob/v0.2.3/benchmarks/REGRESSIONS.md). The release uses the final
 build throughout. Individual timings can vary between runs.
 
-The [held-out output checks](../holdout.json) compare the release with
+The [held-out output checks](https://github.com/QsingularityAi/pyrust-ml-python/blob/v0.2.3/benchmarks/holdout.json) compare the release with
 v0.2.2, using three datasets distributed with scikit-learn. All 44
 comparisons matched exactly in the recorded run. These include model
 outputs and fitted state. They do not count as timing wins.
@@ -113,4 +113,36 @@ rows features operation p10 median p90
 16384 16 transpose 159.1 173.7 202.0
 16384 16 scale 164.3 180.6 197.5
 16384 16 project 152.2 173.8 179.9
+```
+
+## v0.2.4 development measurements
+
+The [first build](0.2.4-initial.json) used paired covariance rows, a
+constant-memory center panel, native triangle expansion and fewer temporary
+vectors in the Newton solvers. It won 43 of 68 synchronous comparisons on
+forced Metal. The release adds a thread-local cache for the most recently
+used compute pipeline and a NEON merge of compensated sums. Both builds
+compute a fresh result for every call.
+
+The [paired comparison](../METAL.md) and [repeated calls](../REGRESSIONS.md)
+measure different request patterns. In a development probe, inserting an
+8 ms pause between 512-row nearest-center calls increased median latency
+from about 130 µs to about 900 µs on the M4 Pro, excluding the pause.
+Blocking on command completion instead of polling the shared event did
+not consistently improve results. The release keeps bounded polling.
+
+### v0.2.4 dispatch latency
+
+The following probe uses 100 warm calls per operation on the installed
+release wheel. It is separate from the paired timings.
+
+```text
+Synchronous Metal latency in microseconds (100 warm calls)
+rows features operation p10 median p90
+512 8 transpose 126.4 138.7 430.9
+512 8 scale 122.6 140.9 148.8
+512 8 project 120.2 135.7 146.3
+16384 16 transpose 155.2 168.7 182.0
+16384 16 scale 157.4 174.8 191.8
+16384 16 project 149.4 152.8 155.2
 ```

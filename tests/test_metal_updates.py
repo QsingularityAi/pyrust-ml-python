@@ -122,3 +122,51 @@ class TestMetalUpdates(unittest.TestCase):
                 gpu = cls(backend="metal").fit(x, y)
                 np.testing.assert_array_equal(cpu.predict(x), gpu.predict(x))
                 np.testing.assert_allclose(cpu.coef_, gpu.coef_, atol=1e-6, rtol=1e-6)
+
+    def test_paired_covariance_rows(self):
+        rng = np.random.default_rng(240)
+        for d in (8, 12, 16, 28, 64):
+            x = rng.standard_normal((8213, d), dtype=np.float32)
+            stats = _metal.stats(x, True)
+            ref = x.astype(np.float64)
+            ref -= ref.mean(axis=0)
+            actual = _native.symmetric_lower(stats[d:].reshape(d, d))
+            np.testing.assert_allclose(actual, ref.T @ ref, atol=1e-8, rtol=1e-10)
+            x[-1, -1] = np.nan
+            with self.assertRaises(ValueError):
+                _metal.stats(x, True)
+
+    def test_uniform_center_panel(self):
+        rng = np.random.default_rng(241)
+        for d in (8, 16):
+            x = rng.standard_normal((513, d), dtype=np.float32)
+            centers = x[:8].copy()
+            centers[6] = centers[1]
+            for k in (8, 7):
+                labels = _metal.nearest_labels(x, centers[:k])
+                np.testing.assert_array_equal(labels, _metal.assign(x, centers[:k])[0])
+                self.assertEqual(labels[1], 1)
+
+
+class TestSolverHelpers(unittest.TestCase):
+    def test_lower(self):
+        a = np.array([[2, np.nan], [4, 6]], dtype=float)
+        np.testing.assert_array_equal(_native.symmetric_lower(a), [[2, 4], [4, 6]])
+        with self.assertRaises(ValueError):
+            _native.symmetric_lower(np.ones((2, 3)))
+
+    def test_stopping(self):
+        self.assertTrue(_native.within_tolerance(np.array([-0.5, 0.5]), 0.5))
+        for value in [0.501, -0.501, np.inf, np.nan]:
+            self.assertFalse(_native.within_tolerance(np.array([0.0, value]), 0.5))
+
+    def test_split_products(self):
+        rng = np.random.default_rng(242)
+        for cols in (1, 3, 4, 5, 16, 255, 256):
+            for n in (0, 1, 129):
+                a = rng.standard_normal((n, cols, 2), dtype=np.float32)
+                a[:, :, 1] *= 1e-7
+                expected = np.zeros(cols)
+                for block in a.astype(float):
+                    expected += block[:, 0] + block[:, 1]
+                np.testing.assert_array_equal(_native.reduce_pairs(a), expected)

@@ -390,3 +390,19 @@ static int stable_partition(const float *x,const float *centers,const unsigned *
     }
     return 1;
 }
+
+// Sum each column in block order. Deinterleave four split products, widening
+// both halves before the addition so cancellation matches scalar reduction.
+static inline void merge_products(const float *src, double *dst, size_t blocks, size_t cols) {
+    for(size_t b=0;b<blocks;b++,src+=2*cols) {
+        size_t j=0;
+        for(;j+4<=cols;j+=4) {
+            float32x4x2_t p=vld2q_f32(src+2*j);
+            float64x2_t a=vcvt_f64_f32(vget_low_f32(p.val[0]))+vcvt_f64_f32(vget_low_f32(p.val[1]));
+            float64x2_t c=vcvt_high_f64_f32(p.val[0])+vcvt_high_f64_f32(p.val[1]);
+            vst1q_f64(dst+j,vld1q_f64(dst+j)+a);
+            vst1q_f64(dst+j+2,vld1q_f64(dst+j+2)+c);
+        }
+        for(;j<cols;j++) dst[j]+=(double)src[2*j]+src[2*j+1];
+    }
+}

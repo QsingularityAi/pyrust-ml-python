@@ -1,6 +1,6 @@
 """Compare two installed builds on held-out rows from local sklearn datasets.
 
-Run once with v0.2.2 and a temporary .npz path, then with v0.2.3 and
+Run once with v0.2.3 and a temporary .npz path, then with v0.2.4 and
 the same path. Use the same versions of NumPy and sklearn for both runs.
 """
 
@@ -66,12 +66,12 @@ def main():
     parser.add_argument("reference", type=Path)
     args = parser.parse_args()
     outputs = evaluate()
-    if pm.__version__ == "0.2.2":
+    if pm.__version__ == "0.2.3":
         with args.reference.open("xb") as f:
             np.savez(f, **outputs)
         return
-    if pm.__version__ != "0.2.3":
-        raise RuntimeError("Expected v0.2.2 or v0.2.3")
+    if pm.__version__ != "0.2.4":
+        raise RuntimeError("Expected v0.2.3 or v0.2.4")
     results = []
     with np.load(args.reference, allow_pickle=False) as old:
         assert set(old.files) == set(outputs)
@@ -95,7 +95,7 @@ def main():
                 row["max_abs_difference"] = float(np.abs(actual - expected).max())
             results.append(row)
     report = dict(
-        previous="0.2.2",
+        previous="0.2.3",
         current=pm.__version__,
         numpy=np.__version__,
         sklearn=sklearn.__version__,

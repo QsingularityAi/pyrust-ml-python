@@ -5,6 +5,7 @@ from libc.stdint cimport uint32_t
 cimport cython
 
 cdef extern from "kernels/runtime.h" nogil:
+    void merge_products(const float*,double*,size_t,size_t)
     int valid(const float*, unsigned, float)
     int scale_stats(const float*, double*, unsigned, unsigned, float)
     int covariance(const float*, double*, unsigned, unsigned)
@@ -561,14 +562,13 @@ def pack_pairs(const double[::1] values):
 @cython.boundscheck(False)
 def reduce_pairs(const float[:,:,::1] pairs):
     """Merge split floats into double totals without temporary matrices."""
-    cdef Py_ssize_t i,j,n=pairs.shape[0],d=pairs.shape[1]
+    cdef Py_ssize_t n=pairs.shape[0],d=pairs.shape[1]
     if pairs.shape[2]!=2: raise ValueError("Expected pairs")
     out=np.zeros(d,np.float64)
     cdef double[::1] totals=out
-    with nogil:
-        for i in range(n):
-            for j in range(d):
-                totals[j]+=(<double>pairs[i,j,0])+pairs[i,j,1]
+    if n and d:
+        with nogil:
+            merge_products(&pairs[0,0,0],&totals[0],n,d)
     return out
 
 def gaussian_merge(const float[:,:,:,::1] parts):
@@ -806,3 +806,25 @@ def bounded_transform(const float[:,::1] offset,const float[:,::1] coefficients)
         return False
     return bool(valid(&offset[0,0],offset.shape[0]*offset.shape[1],1.e12)
                 and valid(&coefficients[0,0],coefficients.shape[0]*coefficients.shape[1],1.e12))
+
+def symmetric_lower(const double[:,::1] lower):
+    """Expand the computed triangle once for the least-squares solver."""
+    cdef Py_ssize_t i, j, n = lower.shape[0]
+    if n != lower.shape[1]:
+        raise ValueError("Expected a square matrix")
+    result = np.empty((n, n), dtype=np.float64)
+    cdef double[:,::1] dest = result
+    for i in range(n):
+        for j in range(i):
+            dest[i,j] = dest[j,i] = lower[i,j]
+        dest[i,i] = lower[i,i]
+    return result
+
+
+def within_tolerance(const double[::1] values, double tol):
+    """Test the Newton infinity norm without allocating an absolute vector."""
+    cdef Py_ssize_t i
+    for i in range(values.shape[0]):
+        if not (-tol <= values[i] <= tol):
+            return False
+    return True

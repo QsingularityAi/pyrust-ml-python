@@ -34,6 +34,8 @@ def operation(cls, ref, large, op):
             return model.fit(v, y)
 
         attrs = {
+            "LinearRegression": ["coef_", "intercept_"],
+            "LogisticRegression": ["coef_", "intercept_", "n_iter_"],
             "PCA": ["components_", "mean_", "explained_variance_"],
             "NearestCentroid": ["centroids_", "classes_"],
             "KMeans": ["cluster_centers_", "labels_"],
@@ -94,7 +96,7 @@ def operation(cls, ref, large, op):
 
 def report(rows):
     lines = [
-        """# PyRust Array on the 20 previous Metal misses
+        """# PyRust Array on the 21 previous Metal misses
 
 These are separate warm measurements on an Apple M4 Pro with the same
 synthetic data and estimator settings as the [paired suite](RESULTS.md).
@@ -137,7 +139,7 @@ use absolute tolerance 2e-6 and relative tolerance 1e-6.
                 f"| {r['name']} | {r['rows']:,} | {r['plan']['median_us']:.2f} | {r['batch8']['median_us'] / 8:.2f} | {r['sklearn_batch8']['median_us'] / 8:.2f} |"
             )
     lines.append("""
-Run `python benchmarks/resident.py` from a checkout with the v0.2.2 tag,
+Run `python benchmarks/resident.py` from a checkout with the v0.2.3 tag,
 the test dependencies and an available Apple GPU. None of these timings
 replace the synchronous [68 comparisons](RESULTS.md).""")
     (ROOT / "RESIDENT.md").write_text("\n".join(lines) + "\n")
@@ -146,7 +148,7 @@ replace the synchronous [68 comparisons](RESULTS.md).""")
 if __name__ == "__main__":
     old = json.loads(
         subprocess.check_output(
-            ["git", "show", "v0.2.2:benchmarks/results.json"], cwd=ROOT
+            ["git", "show", "v0.2.3:benchmarks/results.json"], cwd=ROOT
         )
     )
     types = {cls.__name__: (cls, ref) for cls, ref in cases()}
@@ -157,7 +159,7 @@ if __name__ == "__main__":
                 continue
             print(r["name"], r["n"], op, flush=True)
             rows.append(operation(*types[r["name"]], r["n"] > 1024, op))
-    assert len(rows) == 20
+    assert len(rows) == 21
     (ROOT / "resident.json").write_text(
         json.dumps(dict(version=pm.__version__, results=rows), indent=2) + "\n"
     )

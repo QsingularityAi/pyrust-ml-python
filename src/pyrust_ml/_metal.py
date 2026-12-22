@@ -123,7 +123,7 @@ def nearest_labels(x, centers):
     if centers.ndim != 2 or centers.shape[1] != x.shape[1] or not len(centers):
         raise ValueError("Invalid centers")
     return _run(
-        "nearest",
+        "nearest8" if len(centers) == 8 and x.shape[1] in (8, 16) else "nearest",
         x,
         (len(x),),
         np.uint32,
@@ -291,9 +291,9 @@ def stats(x, cov):
             x,
             ((n + block - 1) // block, d * d, 2),
             np.float32,
-            m=d * d // 4,
+            m=d * d // (8 if simd else 4),
             block=block,
-            lanes=8,
+            lanes=16 if simd else 8,
             mean_out=mean,
         )
         cross = _native.reduce_pairs(partials).reshape(d, d)

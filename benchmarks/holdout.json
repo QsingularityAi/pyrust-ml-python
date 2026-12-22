@@ -1,6 +1,6 @@
 {
-  "previous": "0.2.2",
-  "current": "0.2.3",
+  "previous": "0.2.3",
+  "current": "0.2.4",
   "numpy": "2.5.5",
   "sklearn": "1.10.0",
   "results": [

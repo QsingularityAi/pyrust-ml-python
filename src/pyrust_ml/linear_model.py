@@ -22,8 +22,7 @@ class LinearRegression(RegressorMixin, Model):
         if n > d and d <= 1024:
             stats = dispatch(self, True, "stats", x.size * d, _native.stats, x, True)
             mean = stats[:d]
-            lower = np.tril(stats[d:].reshape(d, d))
-            gram = lower + np.tril(lower, -1).T
+            gram = _native.symmetric_lower(stats[d:].reshape(d, d))
             try:
                 factor = np.linalg.cholesky(gram)
                 if np.any(factor.diagonal() ** 2 <= 1e-6 * gram.diagonal()):
@@ -108,17 +107,22 @@ class _LinearClassifier(ClassifierMixin, Model):
             for iteration in range(positive(self.max_iter)):
                 loss = evaluate(w, True)
                 grad = buf[0, :q] + penalty * w
-                if np.max(np.abs(grad)) <= self.tol:
+                if _native.within_tolerance(grad, self.tol):
                     break
                 h = _native.newton_matrix(buf[0, q:-1], penalty)
                 step = np.linalg.solve(h, grad)
                 rate = 1.0
+                slope = np.dot(grad, step)
+                delta = step
+                candidate = w - delta
                 while rate > 1e-9 and evaluate(
-                    w - rate * step, False
-                ) > loss - 1e-4 * rate * np.dot(grad, step):
+                    candidate, False
+                ) > loss - 1e-4 * rate * slope:
                     rate *= 0.5
-                w -= rate * step
-                if np.max(np.abs(rate * step)) <= self.tol:
+                    delta = rate * step
+                    candidate = w - delta
+                w = candidate
+                if _native.within_tolerance(delta, self.tol):
                     break
             return w, iteration + 1
 

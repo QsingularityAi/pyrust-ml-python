@@ -30,7 +30,7 @@ inline float vector_distance(device const float4 *a, device const float4 *b) {
 }
 // Reuse one row across a panel of eight centers, preserving reduction order.
 template<uint D>
-inline uint closest8(device const float4 *row, device const float4 *centers) {
+inline uint closest8(device const float4 *row, constant float4 *centers) {
     float4 values[D];
     for(uint j=0;j<D;j++) values[j]=row[j];
     float best=INFINITY;
@@ -47,13 +47,16 @@ inline uint closest8(device const float4 *row, device const float4 *centers) {
     return id;
 }
 
+// The small center panel is uniform across every thread in a dispatch.
+kernel void nearest8(constant Params &p [[buffer(0)]],
+                     device const float4 *x [[buffer(1)]],
+                     constant float4 *centers [[buffer(2)]],
+                     device uint *out [[buffer(4)]],
+                     uint i [[thread_position_in_grid]]) {
+    out[i]=p.d==8?closest8<2>(x+i*2,centers):closest8<4>(x+i*4,centers);
+}
+
 KERNEL(nearest, float, uint, uint) {
-    if(p.mode && p.m==8 && (p.d==8 || p.d==16)){
-        device const float4 *row=(device const float4*)(x+i*p.d);
-        device const float4 *centers=(device const float4*)y;
-        out[i]=p.d==8?closest8<2>(row,centers):closest8<4>(row,centers);
-        return;
-    }
     float best=INFINITY; uint id=0;
     for(uint c=0;c<p.m;c++) {
         device const float *a=x+i*p.d,*b=y+c*p.d;
@@ -408,25 +411,41 @@ KERNEL(array_chain, float2, float, float2) {
     #undef SCORE
 }
 
-// A group shares one feature across four adjacent products per lane.
+// Two neighboring covariance rows share a vector load. Keep the same
+// compensated products and SIMD reduction tree for each individual row.
+inline void accumulate_product(float4 a, float4 b, thread float4 &sum, thread float4 &low) {
+    float4 prod=a*b,t=sum+prod,u=t-sum;
+    low+=((sum-(t-u))+(prod-u))+fma(a,b,-prod);
+    sum=t;
+}
+inline void reduce_product(thread float4 &sum, thread float4 &low) {
+    for(uint off=16;off;off/=2){
+        float4 v=simd_shuffle_down(sum,off), t=sum+v,u=t-sum;
+        low+=simd_shuffle_down(low,off)+((sum-(t-u))+(v-u));
+        sum=t;
+    }
+}
 KERNEL(cross_vec, uint, uint, float2) {
     uint item=i/32, lane=i%32, block=item/p.m,h=item%p.m;
-    uint c=h/(p.d/4),j=h%(p.d/4);
-    float4 sum=0,low=0;
+    uint c=2*(h/(p.d/4)),j=h%(p.d/4);
+    float4 sum=0,low=0,sum1=0,low1=0;
     if(4*j<=c){
         for(uint r=block*p.block+lane;r<min((block+1)*p.block,p.n);r+=32){
-            float4 a=((device const float4*)x)[r*(p.d/4)+j],b=float4(x[r*p.d+c]);
-            float4 prod=a*b,t=sum+prod,u=t-sum;
-            low+=((sum-(t-u))+(prod-u))+fma(a,b,-prod);
-            sum=t;
+            float4 a=((device const float4*)x)[r*(p.d/4)+j];
+            float2 b=((device const float2*)x)[(r*p.d+c)/2];
+            accumulate_product(a,float4(b.x),sum,low);
+            accumulate_product(a,float4(b.y),sum1,low1);
         }
-        for(uint off=16;off;off/=2){
-            float4 v=simd_shuffle_down(sum,off), t=sum+v,u=t-sum;
-            low+=simd_shuffle_down(low,off)+((sum-(t-u))+(v-u));
-            sum=t;
+        reduce_product(sum,low);
+        reduce_product(sum1,low1);
+    }
+    if(lane==0){
+        uint base=(block*p.d+c)*p.d+4*j;
+        for(uint b=0;b<4;b++){
+            out[base+b]=float2(sum[b],low[b]);
+            out[base+p.d+b]=float2(sum1[b],low1[b]);
         }
     }
-    if(lane==0)for(uint b=0;b<4;b++)out[item*4+b]=float2(sum[b],low[b]);
 }
 
 // Pair the two classes in one pass over the IDs. The final feature slot

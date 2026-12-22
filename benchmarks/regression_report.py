@@ -1,4 +1,4 @@
-"""Track the two changes in winner and the other 18 previous Metal losses."""
+"""Track the five changes in winner and the other 16 previous Metal losses."""
 
 import json
 import subprocess
@@ -48,18 +48,18 @@ def won(times):
 
 
 def main():
-    original, prior, current = paired("v0.2.1"), paired("v0.2.2"), paired()
-    previous, latest = warm("v0.2.2"), warm()
+    original, prior, current = paired("v0.2.2"), paired("v0.2.3"), paired()
+    previous, latest = warm("v0.2.3"), warm()
     assert original.keys() == prior.keys() == current.keys()
     regressions = [k for k in prior if not won(prior[k]) and won(original[k])]
     others = [k for k in prior if not won(prior[k]) and not won(original[k])]
-    assert len(regressions) == 2 and len(others) == 18
+    assert len(regressions) == 5 and len(others) == 16
     lines = [
         """# Metal regression checks
 
-The two regressions are cases where Metal beat scikit-learn in v0.2.1 and
-lost in v0.2.2. A recovery means Metal again beat scikit-learn in the
-v0.2.3 [paired comparison](RESULTS.md). The other 18 cases were slower
+The five regressions are cases where Metal beat scikit-learn in v0.2.2 and
+lost in v0.2.3. A recovery means Metal again beat scikit-learn in the
+v0.2.4 [paired comparison](RESULTS.md). The other 16 cases were slower
 in both earlier releases. Row counts describe the training set.
 
 Times are medians in microseconds. Each release had its own scikit-learn
@@ -69,7 +69,7 @@ toward the 68 comparisons. See [all changes](METAL.md) for any new losses.
 """
     ]
     for header, group in [
-        ("Two regressions", regressions),
+        ("Five regressions", regressions),
         ("Other previous losses", others),
     ]:
         lines.extend(
@@ -77,9 +77,9 @@ toward the 68 comparisons. See [all changes](METAL.md) for any new losses.
                 f"## {header}",
                 "",
                 f"Metal won {sum(won(current[k]) for k in group)} of {len(group)} in the paired run. "
-                f"Metal latency decreased in {sum(current[k][0] < prior[k][0] for k in group)} compared with v0.2.2.",
+                f"Metal latency decreased in {sum(current[k][0] < prior[k][0] for k in group)} compared with v0.2.3.",
                 "",
-                "| Estimator | Rows | Call | Metal 0.2.1 | Metal 0.2.2 | Metal 0.2.3 | sklearn (paired) | Winner |",
+                "| Estimator | Rows | Call | Metal 0.2.2 | Metal 0.2.3 | Metal 0.2.4 | sklearn (paired) | Winner |",
                 "|---|---:|---|---:|---:|---:|---:|---|",
             ]
         )
@@ -98,7 +98,7 @@ toward the 68 comparisons. See [all changes](METAL.md) for any new losses.
                 "Repeated calls can give a different winner. The [raw measurements](short_calls.json) "
                 "include 95% bootstrap intervals for the medians.",
                 "",
-                "| Estimator | Rows | Call | Metal 0.2.2 | Metal 0.2.3 | Metal p95 | sklearn |",
+                "| Estimator | Rows | Call | Metal 0.2.3 | Metal 0.2.4 | Metal p95 | sklearn |",
                 "|---|---:|---|---:|---:|---:|---:|",
             ]
         )
