@@ -61,3 +61,23 @@ rows features operation p10 median p90
 16384 16 scale 257.2 281.6 309.0
 16384 16 project 157.4 161.6 181.8
 ```
+
+## v0.2.2 dispatch latency
+
+The same dispatch diagnostic on the v0.2.2 wheel used 100 warm calls per
+operation. It measures complete requests. The transpose, scale and project
+medians for 16,384 rows fell from 221, 282 and 162 microseconds respectively
+in v0.2.1. Use [the paired report](../RESULTS.md) to compare with
+scikit-learn and [the regression report](../REGRESSIONS.md) to see how
+repeated calls differ from the paired run.
+
+```text
+Synchronous Metal latency in microseconds (100 warm calls)
+rows features operation p10 median p90
+512 8 transpose 122.9 138.0 427.3
+512 8 scale 121.5 140.2 148.5
+512 8 project 110.9 125.8 143.2
+16384 16 transpose 150.8 161.5 226.1
+16384 16 scale 166.4 177.2 242.9
+16384 16 project 147.5 150.2 162.4
+```

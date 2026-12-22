@@ -62,15 +62,20 @@ void *pm_output(size_t size, void **contents) {
     while(capacity<size) capacity*=2;
     id<MTLBuffer> b=nil;
     pthread_mutex_lock(&pool_lock);
+    // Best fit among idle allocations. SharedResult exports exactly size bytes.
+    int best=-1;
     for(int i=0;i<4;i++) {
-        if (free_outputs[i].length==capacity) {
-            b=free_outputs[i];
-            free_outputs[i]=nil;
-            break;
-        }
+        size_t length=free_outputs[i].length;
+        if(length>=capacity && (best<0 || length<free_outputs[best].length))
+            best=i;
+    }
+    if(best>=0) {
+        b=free_outputs[best];
+        for(int i=best;i<3;i++) free_outputs[i]=free_outputs[i+1];
+        free_outputs[3]=nil;
     }
     pthread_mutex_unlock(&pool_lock);
-    if(!b) b=[device newBufferWithLength:capacity options:MTLResourceStorageModeShared];
+    if(!b) b=[device newBufferWithLength:capacity options:(MTLResourceStorageModeShared|MTLResourceHazardTrackingModeUntracked)];
     *contents=b.contents;
     return b;
 }
@@ -79,11 +84,10 @@ void pm_recycle_output(void *buffer) {
     id<MTLBuffer> b=(id<MTLBuffer>)buffer;
     if(b.length<=(8u<<20)) {
         pthread_mutex_lock(&pool_lock);
-        for(int i=0;i<4;i++) if (!free_outputs[i]) {
-            free_outputs[i]=b;
-            b=nil;
-            break;
-        }
+        id<MTLBuffer> evicted=free_outputs[3];
+        for(int i=3;i>0;i--) free_outputs[i]=free_outputs[i-1];
+        free_outputs[0]=b;
+        b=evicted;
         pthread_mutex_unlock(&pool_lock);
     }
     [b release];
@@ -127,11 +131,11 @@ void pm_release(void *buffer) {
 // Use independent 64-byte spans for large host matrices. Finish the copy
 // before commit so the GPU never observes a partially staged input.
 static inline void stage_input(void *dst, const void *src, size_t bytes) {
-    if (bytes < (512u << 10)) {
+    if (bytes < (2u << 20)) {
         memcpy(dst,src,bytes);
         return;
     }
-    size_t count = bytes >= (2u << 20) ? 8 : 4;
+    size_t count = 8;
     size_t stride = (bytes/count) & ~(size_t)63;
     dispatch_apply(count,DISPATCH_APPLY_AUTO,^(size_t i) {
         size_t start = i*stride;
@@ -193,7 +197,7 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
             if (i==0 && resident) {
                 if (!*resident && sizes[0] && sizes[0]<=device.maxBufferLength)
                     *resident=[device newBufferWithBytes:ptrs[0] length:sizes[0]
-                                           options:MTLResourceStorageModeShared];
+                                           options:(MTLResourceStorageModeShared|MTLResourceHazardTrackingModeUntracked)];
                 id<MTLBuffer> input=(id<MTLBuffer>)*resident;
                 if (!input || input.length!=sizes[0]) {
                     [enc endEncoding];
@@ -213,7 +217,7 @@ API int pm_run(const char *name, unsigned threads, const unsigned *params,
                 [s.buffers[i] release];
                 s.buffers[i]=nil;
                 if (sizes[i]<=device.maxBufferLength)
-                    s.buffers[i]=[device newBufferWithLength:MAX(4096,sizes[i]) options:MTLResourceStorageModeShared];
+                    s.buffers[i]=[device newBufferWithLength:MAX(4096,sizes[i]) options:(MTLResourceStorageModeShared|MTLResourceHazardTrackingModeUntracked)];
             }
             if (!s.buffers[i] || !sizes[i]) {
                 [enc endEncoding];

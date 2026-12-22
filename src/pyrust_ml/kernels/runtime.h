@@ -293,3 +293,24 @@ int metal_means(const float*x,double*mean,unsigned n,unsigned d,float limit) {
     for(unsigned j=0;j<d;j++) mean[j]/=n;
     return 1;
 }
+
+// Deinterleave high/low score pairs, widen before adding, and validate
+// in the same pass. Finite float pairs cannot overflow a double.
+static int unpack_scores(const float *src,double *dst,size_t n) {
+    uint32x4_t bad=vdupq_n_u32(0);
+    const float32x4_t limit=vdupq_n_f32(FLT_MAX);
+    size_t i=0;
+    for(;i+4<=n;i+=4){
+        float32x4x2_t pair=vld2q_f32(src+2*i);
+        float32x4_t h=pair.val[0],l=pair.val[1];
+        uint32x4_t ok=vandq_u32(vcleq_f32(vabsq_f32(h),limit),vcleq_f32(vabsq_f32(l),limit));
+        bad=vorrq_u32(bad,vmvnq_u32(ok));
+        vst1q_f64(dst+i,vcvt_f64_f32(vget_low_f32(h))+vcvt_f64_f32(vget_low_f32(l)));
+        vst1q_f64(dst+i+2,vcvt_f64_f32(vget_high_f32(h))+vcvt_f64_f32(vget_high_f32(l)));
+    }
+    for(;i<n;i++){
+        dst[i]=(double)src[2*i]+src[2*i+1];
+        if(!isfinite(dst[i])) return 0;
+    }
+    return !vmaxvq_u32(bad);
+}

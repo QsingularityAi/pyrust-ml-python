@@ -1,4 +1,4 @@
-"""Compare measured Metal latencies and wins with the published v0.2.0 run."""
+"""Compare measured Metal latencies and wins with the published v0.2.1 run."""
 
 import json
 import subprocess
@@ -7,7 +7,7 @@ from statistics import median
 
 root = Path(__file__).parent
 old = json.loads(
-    subprocess.check_output(["git", "show", "v0.2.0:benchmarks/results.json"], cwd=root)
+    subprocess.check_output(["git", "show", "v0.2.1:benchmarks/results.json"], cwd=root)
 )
 new = json.loads((root / "results.json").read_text())
 
@@ -36,7 +36,7 @@ scores = sum(
     a["metal"]["quality"] == after[key]["metal"]["quality"] for key, a in before.items()
 )
 lines = [
-    "# Forced Metal performance since v0.2.0",
+    "# Forced Metal performance since v0.2.1",
     "",
     f"Metal beat scikit-learn in {sum(r[-1] for r in comparisons)} of 68 comparisons in the new run. "
     f"Of the {len(misses)} previous misses, {sum(r[4] < r[3] for r in misses)} ran faster than before "
@@ -49,7 +49,7 @@ lines = [
     "scikit-learn in the same run. These are separate runs on synthetic data. "
     "Timing variation can change the winner, especially for short operations.",
     "",
-    "[Previous measurements](https://github.com/QsingularityAi/pyrust-ml-python/blob/v0.2.0/benchmarks/results.json) · [New measurements](results.json) · [Method](RESULTS.md#method)",
+    "[Previous measurements](https://github.com/QsingularityAi/pyrust-ml-python/blob/v0.2.1/benchmarks/results.json) · [New measurements](results.json) · [Method](RESULTS.md#method)",
 ]
 for title, group in [
     ("Previous misses", misses),

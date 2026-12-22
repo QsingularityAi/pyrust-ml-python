@@ -97,10 +97,10 @@ def _split(a):
 
 
 def _join(a):
-    v = _native.reduce_pairs(a.reshape(1, -1, 2)).reshape(a.shape[:-1])
-    if not np.isfinite(v).all():
+    v = _native.join_scores(a.reshape(-1, 2))
+    if v is None:
         raise MetalError("Nonfinite Metal reduction")
-    return v
+    return v.reshape(a.shape[:-1])
 
 
 def assign(x, centers, fit=None):
@@ -155,6 +155,10 @@ def spanning(x):
 
 
 def store(x):
+    if x.shape[0] % 4 == 0 and x.shape[1] % 4 == 0:
+        return _run(
+            "transpose_tile", x, x.shape[::-1], np.float32, lanes=16, check=True
+        ).T
     if x.shape[1] % 4 == 0:
         return _run("transpose4", x, x.shape[::-1], np.float32, lanes=4, check=True).T
     return _run("transpose_rows", x, x.shape[::-1], np.float32, check=True).T
@@ -200,31 +204,7 @@ def bin_features(x, cuts):
 
 
 def walks(x, trees, aggregate=False):
-    if len(trees) == 1:
-        t = trees[0]
-        if t.ndim != 2 or t.shape[1] != 4 or not 0 < len(t) < 2**24:
-            raise ValueError("Invalid tree dimensions")
-        bounds = np.array([0, len(t)], np.uint32)
-        ids = _run(
-            "traverse",
-            x,
-            (1, len(x)),
-            np.uint32,
-            t.astype(np.float32),
-            bounds,
-            check=True,
-        )
-        if aggregate:
-            return _native.sum_leaves(ids, t)
-        if ids.max() >= len(t):
-            raise ValueError("Invalid tree traversal")
-        return t[ids, 1]
-    if not trees or any(t.ndim != 2 or t.shape[1] != 4 or not len(t) for t in trees):
-        raise ValueError("Invalid trees")
-    if max(map(len, trees)) >= 2**24:
-        raise MetalError("Tree offsets exceed float32 integer precision")
-    bounds = np.cumsum([0] + list(map(len, trees)), dtype=np.uint32)
-    nodes = np.concatenate(trees)
+    bounds, nodes = _native.pack_trees(trees)
     ids = _run(
         "traverse",
         x,
@@ -234,6 +214,8 @@ def walks(x, trees, aggregate=False):
         bounds,
         check=True,
     )
+    if isinstance(aggregate, tuple):
+        return _native.forest_probabilities(ids, nodes, *aggregate)
     if aggregate:
         return _native.sum_leaves(ids, nodes)
     if ids.max() >= len(nodes):

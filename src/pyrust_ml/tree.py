@@ -11,6 +11,12 @@ def _walks(model, x, trees, aggregate=False):
     def cpu(x, trees, aggregate):
         _native.check(x)
         values = (_native.walk(x, t) for t in trees)
+        if isinstance(aggregate, tuple):
+            leaves, k = aggregate
+            totals = np.zeros((len(x), k))
+            for table, ids in zip(leaves, values):
+                totals += table[ids.astype(int)]
+            return totals
         return sum(values) if aggregate else values
 
     return dispatch(
@@ -115,10 +121,12 @@ class _Trees(Model):
 class DecisionTreeClassifier(ClassifierMixin, _Trees):
     def predict_proba(self, X):
         x = self._input(X, check=False)
-        p = np.zeros((len(x), len(self.classes_)))
-        paths = _walks(self, x, [t for t, _ in self.estimators_])
-        for (_, leaves), ids in zip(self.estimators_, paths):
-            p += leaves[ids.astype(int)]
+        p = _walks(
+            self,
+            x,
+            [t for t, _ in self.estimators_],
+            ([leaves for _, leaves in self.estimators_], len(self.classes_)),
+        )
         return p / len(self.estimators_)
 
     def predict(self, X):

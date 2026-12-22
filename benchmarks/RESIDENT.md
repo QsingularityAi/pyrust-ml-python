@@ -1,4 +1,4 @@
-# PyRust Array on the 17 previous Metal misses
+# PyRust Array on the 22 previous Metal misses
 
 These are separate warm measurements on an Apple M4 Pro with the same
 synthetic data and estimator settings as the [paired suite](RESULTS.md).
@@ -11,23 +11,28 @@ is shown separately. Plain NumPy inputs include staging in the timed call.
 
 | Estimator | Operation | Input rows | sklearn | Metal host | Upload | Metal resident |
 |---|---|---:|---:|---:|---:|---:|
-| LinearRegression | predict | 512 | 32.92 | 116.54 | 1.54 | 126.98 |
-| LogisticRegression | predict | 512 | 54.35 | 127.48 | 1.29 | 127.92 |
-| LinearSVC | predict | 512 | 44.54 | 128.46 | 1.50 | 127.90 |
-| GaussianNB | predict | 512 | 53.23 | 136.83 | 1.33 | 134.75 |
-| DecisionTreeClassifier | predict | 512 | 37.92 | 140.75 | 1.33 | 140.48 |
-| DecisionTreeRegressor | predict | 512 | 32.02 | 136.85 | 1.33 | 137.04 |
-| GradientBoostingClassifier | predict | 512 | 127.29 | 157.29 | 1.88 | 152.65 |
-| PCA | fit | 1,024 | 115.12 | 165.38 | 1.46 | 167.23 |
-| PCA | transform | 512 | 29.81 | 136.73 | 1.29 | 125.94 |
-| StandardScaler | fit | 1,024 | 160.54 | 149.35 | 1.98 | 141.06 |
-| StandardScaler | transform | 512 | 35.40 | 124.88 | 1.33 | 125.44 |
-| LinearRegression | predict | 16,384 | 83.73 | 196.90 | 62.88 | 154.63 |
-| LogisticRegression | predict | 16,384 | 137.35 | 215.15 | 66.79 | 190.96 |
-| KNeighborsRegressor | fit | 16,384 | 103.83 | 236.73 | 64.77 | 220.02 |
-| PCA | fit | 65,536 | 649.33 | 596.04 | 270.40 | 556.65 |
-| PCA | transform | 16,384 | 137.81 | 183.52 | 14.00 | 146.04 |
-| StandardScaler | transform | 16,384 | 191.67 | 215.75 | 14.00 | 181.48 |
+| LinearRegression | predict | 512 | 33.15 | 131.31 | 1.33 | 126.10 |
+| LogisticRegression | predict | 512 | 55.08 | 127.81 | 1.33 | 128.06 |
+| LinearSVC | predict | 512 | 54.65 | 127.85 | 1.54 | 130.25 |
+| GaussianNB | predict | 512 | 54.25 | 137.69 | 1.33 | 137.27 |
+| KNeighborsClassifier | fit | 1,024 | 210.56 | 126.48 | 1.42 | 127.10 |
+| DecisionTreeClassifier | predict | 512 | 33.94 | 142.56 | 1.29 | 140.00 |
+| DecisionTreeRegressor | predict | 512 | 31.65 | 156.75 | 1.29 | 149.73 |
+| GradientBoostingClassifier | predict | 512 | 115.08 | 165.40 | 1.38 | 164.10 |
+| GradientBoostingRegressor | predict | 512 | 114.21 | 165.56 | 1.42 | 165.83 |
+| RandomForestClassifier | predict | 512 | 390.81 | 183.67 | 1.38 | 184.17 |
+| PCA | fit | 1,024 | 112.06 | 175.85 | 1.42 | 175.04 |
+| PCA | transform | 512 | 32.33 | 124.58 | 1.33 | 129.25 |
+| StandardScaler | transform | 512 | 33.00 | 132.60 | 1.58 | 132.73 |
+| KMeans | predict | 512 | 64.79 | 127.25 | 1.50 | 126.08 |
+| LinearRegression | predict | 16,384 | 89.48 | 165.88 | 14.50 | 142.08 |
+| LogisticRegression | predict | 16,384 | 143.00 | 189.40 | 14.54 | 168.79 |
+| KNeighborsClassifier | fit | 16,384 | 349.62 | 199.50 | 12.62 | 179.50 |
+| KNeighborsRegressor | fit | 16,384 | 100.19 | 196.83 | 12.62 | 180.60 |
+| PCA | fit | 65,536 | 643.56 | 573.88 | 50.83 | 528.96 |
+| PCA | transform | 16,384 | 135.46 | 182.73 | 12.58 | 133.33 |
+| StandardScaler | transform | 16,384 | 183.94 | 200.40 | 12.58 | 188.31 |
+| KMeans | predict | 16,384 | 392.15 | 150.79 | 14.50 | 141.85 |
 
 ## Throughput with eight requests available together
 
@@ -42,20 +47,24 @@ use absolute tolerance 2e-6 and relative tolerance 1e-6.
 
 | Estimator | Rows per request | Single plan | Metal batch / 8 | sklearn batch / 8 |
 |---|---:|---:|---:|---:|
-| LinearRegression | 512 | 133.42 | 19.57 | 7.59 |
-| LogisticRegression | 512 | 134.38 | 20.89 | 10.02 |
-| LinearSVC | 512 | 132.25 | 19.66 | 9.92 |
-| GaussianNB | 512 | 138.69 | 19.11 | 24.80 |
-| DecisionTreeClassifier | 512 | 140.90 | 21.50 | 13.40 |
-| DecisionTreeRegressor | 512 | 146.48 | 20.51 | 10.92 |
-| GradientBoostingClassifier | 512 | 149.92 | 28.27 | 121.41 |
-| PCA | 512 | 130.19 | 19.27 | 9.21 |
-| StandardScaler | 512 | 129.85 | 19.14 | 9.87 |
-| LinearRegression | 16,384 | 154.25 | 144.01 | 112.15 |
-| LogisticRegression | 16,384 | 189.42 | 173.52 | 161.32 |
-| PCA | 16,384 | 136.83 | 109.25 | 165.68 |
-| StandardScaler | 16,384 | 186.17 | 138.92 | 251.85 |
+| LinearRegression | 512 | 138.35 | 19.76 | 7.72 |
+| LogisticRegression | 512 | 135.40 | 19.88 | 10.80 |
+| LinearSVC | 512 | 137.71 | 19.53 | 10.52 |
+| GaussianNB | 512 | 142.88 | 20.73 | 32.07 |
+| DecisionTreeClassifier | 512 | 131.27 | 20.18 | 13.36 |
+| DecisionTreeRegressor | 512 | 144.10 | 20.93 | 10.42 |
+| GradientBoostingClassifier | 512 | 161.15 | 27.86 | 122.94 |
+| GradientBoostingRegressor | 512 | 159.27 | 27.59 | 119.05 |
+| RandomForestClassifier | 512 | 176.85 | 41.47 | 249.80 |
+| PCA | 512 | 131.15 | 19.55 | 9.06 |
+| StandardScaler | 512 | 133.06 | 20.02 | 9.82 |
+| KMeans | 512 | 126.40 | 16.54 | 45.80 |
+| LinearRegression | 16,384 | 153.81 | 127.84 | 127.00 |
+| LogisticRegression | 16,384 | 186.52 | 154.24 | 156.85 |
+| PCA | 16,384 | 133.48 | 103.20 | 152.68 |
+| StandardScaler | 16,384 | 189.60 | 133.50 | 227.97 |
+| KMeans | 16,384 | 142.19 | 104.58 | 195.23 |
 
-Run `python benchmarks/resident.py` from a checkout with the v0.2.0 tag,
+Run `python benchmarks/resident.py` from a checkout with the v0.2.1 tag,
 the test dependencies and an available Apple GPU. None of these timings
 replace the synchronous [68 comparisons](RESULTS.md).

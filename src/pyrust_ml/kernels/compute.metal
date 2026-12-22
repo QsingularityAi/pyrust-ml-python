@@ -28,7 +28,32 @@ inline float vector_distance(device const float4 *a, device const float4 *b) {
     }
     return (total.x+total.y)+(total.z+total.w);
 }
+// Reuse one row across a panel of eight centers, preserving reduction order.
+template<uint D>
+inline uint closest8(device const float4 *row, device const float4 *centers) {
+    float4 values[D];
+    for(uint j=0;j<D;j++) values[j]=row[j];
+    float best=INFINITY;
+    uint id=0;
+    for(uint c=0;c<8;c++) {
+        float4 sum=0;
+        for(uint j=0;j<D;j++) {
+            float4 delta=values[j]-centers[c*D+j];
+            sum+=delta*delta;
+        }
+        float distance=(sum.x+sum.y)+(sum.z+sum.w);
+        if(distance<best){best=distance;id=c;}
+    }
+    return id;
+}
+
 KERNEL(nearest, float, uint, uint) {
+    if(p.mode && p.m==8 && (p.d==8 || p.d==16)){
+        device const float4 *row=(device const float4*)(x+i*p.d);
+        device const float4 *centers=(device const float4*)y;
+        out[i]=p.d==8?closest8<2>(row,centers):closest8<4>(row,centers);
+        return;
+    }
     float best=INFINITY; uint id=0;
     for(uint c=0;c<p.m;c++) {
         device const float *a=x+i*p.d,*b=y+c*p.d;
@@ -188,6 +213,14 @@ KERNEL(project, float2, float, float) {
 // Large-k path. Bound the temporary distance slab on the host.
 KERNEL(distance_slab, float, uint, float) {
     out[i]=squared(x+(i/p.m)*p.d,y+(i%p.m)*p.d,p.d);
+}
+
+// One aligned four-by-four tile per thread, including vector stores.
+KERNEL(transpose_tile, uint, uint, float4) {
+    uint rows=p.n/4,r=i%rows,j=i/rows, stride=p.d/4;
+    device const float4 *a=((device const float4*)x)+4*r*stride+j;
+    float4x4 tile=transpose(float4x4(a[0],a[stride],a[2*stride],a[3*stride]));
+    for(uint c=0;c<4;c++) out[(4*j+c)*rows+r]=tile[c];
 }
 
 // Adjacent lanes store adjacent rows. Load four columns per lane.

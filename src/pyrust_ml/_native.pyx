@@ -618,6 +618,51 @@ def nearest_labels(const float[:,::1] x, const float[:,::1] centers):
     check(x)
     return assign(x,centers)[0]
 
+def pack_trees(list trees):
+    """Combine fitted trees and compute uint32 offsets without Python lists."""
+    cdef Py_ssize_t t,n=len(trees),count=0
+    cdef const double[:,::1] tree
+    bounds=np.empty(n+1,np.uint32)
+    cdef unsigned[::1] offsets=bounds
+    offsets[0]=0
+    if not n: raise ValueError("Expected trees")
+    for t in range(n):
+        tree=trees[t]
+        if tree.shape[1]!=4 or not 0<tree.shape[0]<2**24:
+            raise ValueError("Invalid tree dimensions")
+        count+=tree.shape[0]
+        if count>2**25: raise ValueError("Metal tree storage exceeds 512 MiB")
+        offsets[t+1]=count
+    return bounds, np.concatenate(trees) if n>1 else trees[0]
+
+
+@cython.boundscheck(False)
+def forest_probabilities(const unsigned[:,::1] ids,const double[:,::1] nodes,list leaves, Py_ssize_t k):
+    """Accumulate votes directly from Metal node indices, in tree order."""
+    cdef Py_ssize_t t,i,j,h,leaf,n=ids.shape[1]
+    cdef const double[:,::1] probs
+    cdef double value
+    if not ids.shape[0] or len(leaves)!=ids.shape[0] or k<1 or nodes.shape[1]!=4:
+        raise ValueError("Invalid forest")
+    out=np.zeros((n,k),np.float64)
+    cdef double[:,::1] sums=out
+    for t in range(ids.shape[0]):
+        probs=leaves[t]
+        if probs.shape[1]!=k: raise ValueError("Invalid classes")
+        with nogil:
+            for i in range(n):
+                h=ids[t,i]
+                if h>=nodes.shape[0]: raise ValueError("Invalid tree traversal")
+                value=nodes[h,1]
+                if not 0<=value<probs.shape[0]: raise ValueError("Invalid leaf")
+                leaf=<Py_ssize_t>value
+                if leaf!=value: raise ValueError("Invalid leaf")
+                for j in range(k):
+                    sums[i,j]+=probs[leaf,j]
+    return out
+
+
+@cython.boundscheck(False)
 def sum_leaves(const unsigned[:,::1] ids, const double[:,::1] nodes):
     """Gather and accumulate in estimator order without a second tree matrix."""
     if nodes.shape[1]!=4: raise ValueError("Invalid tree")
@@ -697,3 +742,16 @@ def metal_profile(bint enable,bint include_bound_bytes=False):
         return
     pm_profile(values)
     return list(values) if include_bound_bytes else list(values)[:6]
+
+cdef extern from "kernels/runtime.h" nogil:
+    int unpack_scores(const float*,double*,size_t)
+
+def join_scores(const float[:,::1] pairs):
+    cdef Py_ssize_t n=pairs.shape[0]
+    if pairs.shape[1]!=2 or not n: raise ValueError("Expected nonempty score pairs")
+    result=np.empty(n,np.float64)
+    cdef double[::1] values=result
+    cdef int ok
+    with nogil:
+        ok=unpack_scores(&pairs[0,0],&values[0],n)
+    return result if ok else None

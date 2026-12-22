@@ -8,12 +8,12 @@ data = json.loads((root / "array_results.json").read_text())
 rows = data["results"]
 methods = {
     "v013_eager_cpu": "v0.1.3 CPU",
-    "eager_cpu": "v0.2.1 eager CPU",
+    "eager_cpu": "v0.2.2 eager CPU",
     "preallocated_cpu": "Preallocated CPU kernels",
     "native_eager_cpu": "Native allocation, eager CPU",
     "fused_cpu": "Compiled CPU",
     "v013_eager_metal": "v0.1.3 Metal",
-    "eager_metal": "v0.2.1 eager Metal",
+    "eager_metal": "v0.2.2 eager Metal",
     "fused_metal": "Compiled Metal, host input",
     "resident_metal": "Compiled Metal, resident input",
     "fused_auto": "Compiled auto, host input",
@@ -95,7 +95,7 @@ warmups and 40 timed calls per variant, after compiling and calibrating.
 The [raw results](array_results.json) include 95% percentile bootstrap
 intervals for the median from 2,000 resamples, plus independent host probes.
 They quantify variability within this run. The fixed variant order and
-different processes for [v0.1.3](array_baseline.json) and v0.2.1 can affect
+different processes for [v0.1.3](array_baseline.json) and v0.2.2 can affect
 comparisons. Preallocated timings bypass estimator wrappers so the difference
 includes Python overhead. Native eager passes a zero-copy NumPy view into
 the existing pipeline. Strict and relaxed precision are described in the
@@ -106,8 +106,8 @@ the [68 cases](RESULTS.md) selects each backend and operation with a median
 under 10 ms. Each selected call runs 40 additional times after three warmups
 on the same estimator. This diagnostic does not replace the paired results.
 
-Run from the v0.2.1 checkout with two installed environments. Set PY013 to
-the v0.1.3 interpreter and use v0.2.1 with test dependencies for the rest.
+Run from the v0.2.2 checkout with two installed environments. Set PY013 to
+the v0.1.3 interpreter and use v0.2.2 with test dependencies for the rest.
 
 ```sh
 "$PY013" benchmarks/array_runtime.py

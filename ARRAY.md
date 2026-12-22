@@ -1,6 +1,6 @@
 # PyRust Array
 
-The v0.2.1 wheel includes both `pyrust_array` and `pyrust_ml`. This release targets repeated inference on Apple Silicon. Training continues
+The v0.2.2 wheel includes both `pyrust_array` and `pyrust_ml`. This release targets repeated inference on Apple Silicon. Training continues
 through the existing estimators. Install with the [Python guide](README.md).
 
 ## Run a pipeline
