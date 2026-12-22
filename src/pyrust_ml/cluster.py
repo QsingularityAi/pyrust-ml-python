@@ -58,7 +58,8 @@ class KMeans(ClusterMixin, Model):
             c = self._input(self.init).copy()
             if len(c) != k:
                 raise ValueError("Expected n_clusters initial centers")
-        for i in range(positive(self.max_iter)):
+        iterations = positive(self.max_iter)
+        for i in range(iterations):
             ids, dist = dispatch(
                 self, True, "assign", x.size * k, _native.assign, x, c, workspace
             )
@@ -68,11 +69,21 @@ class KMeans(ClusterMixin, Model):
                 new[empty] = x[np.argsort(-dist)[: len(empty)]]
             change = np.linalg.norm(new.astype(float) - c)
             c = new
+            if change and not len(empty) and self.fit_backend_ == "metal":
+                # The GPU assigned every point. If those assignments are
+                # provably stable, recomputing means yields the same centers.
+                verified = _native.stable_distances(x, c, ids)
+                if verified is not None:
+                    dist = verified
+                    if change > self.tol and i + 1 < iterations:
+                        i += 1
+                    change = 0
+                    break
             if change <= self.tol:
                 break
         self.cluster_centers_ = c
         if change == 0:
-            # The exact same centers already produced these labels and distances.
+            # Distances and labels already correspond to the final centers.
             self.labels_ = ids
         else:
             self.labels_, dist = dispatch(

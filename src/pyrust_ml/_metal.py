@@ -333,6 +333,23 @@ def grouped(x, ids, k):
 
 
 def centers(x, ids, k):
+    n, d = x.shape
+    if k == 2 and d <= 1024:
+        if ids.shape != (n,) or ids.dtype != np.uint32 or ids.max() >= k:
+            raise ValueError("Invalid class IDs")
+        block = max(16 if n <= 2048 else 64, (n * (d + 1) + 2**21 - 1) // 2**21)
+        parts = _run(
+            "binary_centers",
+            x,
+            ((n + block - 1) // block, 2 * (d + 1), 2),
+            np.float32,
+            z=ids,
+            block=block,
+            lanes=4,
+            check=True,
+        )
+        return _native.finish_centers(parts)
+    _native.check(x)
     count = np.bincount(ids, minlength=k)
     sums = _partials(x, k * x.shape[1], 2, ids=ids).reshape(k, -1)
     return (sums / np.maximum(count[:, None], 1)).astype(np.float32), count.astype(
@@ -344,34 +361,41 @@ def transform(x, mean, scale, weights):
     n, d = x.shape
     if mean.shape != (d,):
         raise ValueError("Invalid mean")
+    offset = _split(mean)
     if scale is not None and scale.shape == (d,):
         vector = d % 4 == 0
+        coefficients = _split(1.0 / scale)
         out = _run(
             "normalize4" if vector else "normalize",
             x,
             x.shape,
             np.float32,
-            _split(mean),
-            _split(1.0 / scale),
+            offset,
+            coefficients,
             check=True,
             lanes=4 if vector else 1,
         )
     elif weights is not None and weights.shape == (len(weights), d):
+        coefficients = np.ascontiguousarray(weights, dtype=np.float32)
         paired = len(weights) == 2 and d % 4 == 0
         out = _run(
             "project_pair" if paired else "project",
             x,
             (n, len(weights)),
             np.float32,
-            _split(mean),
-            np.asarray(weights, np.float32),
+            offset,
+            coefficients,
             m=len(weights),
             check=True,
             lanes=2 if paired else 1,
         )
     else:
         raise ValueError("Invalid transform")
-    if not _native.finite_result(out):
+    # check=True already rejects |x| above 1e19. With at most 1024
+    # terms and packed values bounded by 1e12, even the sum of absolute
+    # products is below 1e35. Scan output for larger parameters/designs.
+    safe = out.size >= 8192 and _native.bounded_transform(offset, coefficients)
+    if not safe and not _native.finite_result(out):
         raise MetalError("Nonfinite Metal output")
     return out
 

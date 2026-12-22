@@ -81,3 +81,36 @@ rows features operation p10 median p90
 16384 16 scale 166.4 177.2 242.9
 16384 16 project 147.5 150.2 162.4
 ```
+
+## v0.2.3 development measurements
+
+[The first build](0.2.3-initial.json) included KMeans assignment verification,
+binary centroid reductions, indicator label decoding and fixed-width
+two-component PCA. Metal won 44 of the 68 paired comparisons. The final
+build adds specialized NEON updates for the Newton solvers and a bound
+on transform output magnitudes. See the [published measurements](../RESULTS.md)
+and the [two regressions](../REGRESSIONS.md). The release uses the final
+build throughout. Individual timings can vary between runs.
+
+The [held-out output checks](../holdout.json) compare the release with
+v0.2.2, using three datasets distributed with scikit-learn. All 44
+comparisons matched exactly in the recorded run. These include model
+outputs and fitted state. They do not count as timing wins.
+
+### v0.2.3 dispatch latency
+
+The same diagnostic on the v0.2.3 wheel measures synchronous calls on
+the Apple M4 Pro. In particular, the 512-row projection is much faster
+in this repeated-call test than in the three-trial paired benchmark.
+Use the paired suite for the 68 comparisons.
+
+```text
+Synchronous Metal latency in microseconds (100 warm calls)
+rows features operation p10 median p90
+512 8 transpose 125.8 130.2 417.6
+512 8 scale 128.5 141.2 151.4
+512 8 project 103.7 112.7 136.1
+16384 16 transpose 159.1 173.7 202.0
+16384 16 scale 164.3 180.6 197.5
+16384 16 project 152.2 173.8 179.9
+```

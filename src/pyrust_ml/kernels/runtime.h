@@ -180,6 +180,31 @@ static void dbscan(const float*x,unsigned*bits,unsigned*stack,unsigned char*core
 
 // Weighted scatter for a damped Newton step. The last column is the bias.
 // Only the lower triangle is used. Each shard owns its reduction buffer.
+// Keep a widened row in registers for common dense designs. Preserving
+// the sample order and separate products keeps the generic rounding.
+static inline __attribute__((always_inline)) void newton_row(
+    const float *r,double *g,double *h,double grad,double weight,unsigned d) {
+    double row[17];
+    #pragma clang loop unroll(full)
+    for(unsigned j=0;j<d;j++) row[j]=r[j];
+    row[d]=1.0;
+    #pragma clang loop unroll(full)
+    for(unsigned j=0;j<=d;j++) {
+        double a=row[j];
+        g[j]+=grad*a;
+        double factor=weight*a;
+        double *dst=h+j*(d+1);
+        unsigned count=j<d?j+1:d;
+        unsigned col=0;
+        for(;col+2<=count;col+=2) {
+            float64x2_t v=vld1q_f64(dst+col);
+            vst1q_f64(dst+col,v+vmulq_n_f64(vld1q_f64(row+col),factor));
+        }
+        if(col<count) dst[col]+=factor*row[col];
+    }
+    h[d*(d+1)+d]+=weight;
+}
+
 static double objective(const float*x,const double*y,const double*w,const double*logits,const float*products,double*buffer,
                         unsigned n,unsigned d,int hinge,int derivatives) {
     const size_t q=d+1,stride=q*q+q+1;
@@ -203,6 +228,14 @@ static double objective(const float*x,const double*y,const double*w,const double
                 grad=-p*y[i]; weight=t/((1+t)*(1+t));
             }
             if(!derivatives) continue;
+            if(!products && d==16) {
+                newton_row(r,g,h,grad,weight,16);
+                continue;
+            }
+            if(!products && d==8) {
+                newton_row(r,g,h,grad,weight,8);
+                continue;
+            }
             for(unsigned j=0;j<=d;j++){
                 double a=j==d?1:r[j];
                 g[j]+=grad*a;
@@ -313,4 +346,47 @@ static int unpack_scores(const float *src,double *dst,size_t n) {
         if(!isfinite(dst[i])) return 0;
     }
     return !vmaxvq_u32(bad);
+}
+
+// Match Metal's fused multiply-add and final reduction order when computing
+// inertia for an already assigned center. Other CPU estimators use distance2.
+static inline float metal_distance2(const float *a,const float *b,unsigned d) {
+    float32x4_t sum=vdupq_n_f32(0);
+    unsigned j=0;
+    for(;j+4<=d;j+=4) {
+        float32x4_t delta=vsubq_f32(vld1q_f32(a+j),vld1q_f32(b+j));
+        sum=vfmaq_f32(sum,delta,delta);
+    }
+    float total=vaddvq_f32(sum);
+    for(;j<d;j++){
+        float delta=a[j]-b[j];
+        total=fmaf(delta,delta,total);
+    }
+    return total;
+}
+
+// Certify that another Lloyd assignment cannot change any labels. With
+// center separation S and radius R, other centers are at least S-R away.
+// Use S > 3R (rather than 2R) for ample float rounding margin. A floor
+// protects against float32 underflow and the caller bounds the dimension.
+static int stable_partition(const float *x,const float *centers,const unsigned *ids,
+                            float *out,unsigned n,unsigned d,unsigned k) {
+    double separation2=DBL_MAX;
+    for(unsigned a=0;a<k;a++) for(unsigned b=0;b<a;b++){
+        double total=0;
+        for(unsigned j=0;j<d;j++){
+            double v=(double)centers[a*d+j]-centers[b*d+j];
+            total+=v*v;
+        }
+        if(!(total>FLT_MIN*4096.0) || !isfinite(total)) return 0;
+        if(total<separation2) separation2=total;
+    }
+    for(unsigned i=0;i<n;i++){
+        unsigned label=ids[i];
+        if(label>=k) return 0;
+        float r2=metal_distance2(x+i*d,centers+label*d,d);
+        if(!(9.0*r2<separation2)) return 0;
+        out[i]=r2;
+    }
+    return 1;
 }

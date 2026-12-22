@@ -755,3 +755,54 @@ def join_scores(const float[:,::1] pairs):
     with nogil:
         ok=unpack_scores(&pairs[0,0],&values[0],n)
     return result if ok else None
+
+cdef extern from "kernels/runtime.h" nogil:
+    int stable_partition(const float*,const float*,const unsigned*,float*,unsigned,unsigned,unsigned)
+
+def stable_distances(const float[:,::1] x,const float[:,::1] centers,const unsigned[::1] labels):
+    shape(x)
+    shape(centers)
+    cdef unsigned n=x.shape[0],d=x.shape[1],k=centers.shape[0]
+    if labels.shape[0]!=n or centers.shape[1]!=d:
+        raise ValueError("Invalid partition")
+    if d>256 or k>64 or k*k>4*n:
+        return None
+    result=np.empty(n,np.float32)
+    cdef float[::1] out=result
+    cdef int stable
+    with nogil:
+        stable=stable_partition(&x[0,0],&centers[0,0],&labels[0],&out[0],n,d,k)
+    return result if stable else None
+
+def finish_centers(const float[:,:,::1] parts):
+    """Merge binary Metal block sums and counts directly into fitted output."""
+    cdef Py_ssize_t d=parts.shape[1]//2-1
+    if parts.shape[2]!=2 or d<1 or parts.shape[1]!=2*d+2 or not parts.shape[0]:
+        raise ValueError("Invalid class sums")
+    totals=reduce_pairs(parts)
+    cdef const double[::1] values=totals
+    result=np.empty((2,d),np.float32)
+    counts=np.empty(2,np.uint32)
+    cdef float[:,::1] means=result
+    cdef unsigned[::1] sizes=counts
+    cdef Py_ssize_t j,c
+    cdef double count
+    for c in range(2):
+        count=values[2*d+c]
+        if not 0<count<2147483648:
+            raise ValueError("Invalid class count")
+        sizes[c]=<unsigned>count
+        for j in range(d):
+            means[c,j]=values[2*j+c]/count
+            if not isfinite(means[c,j]):
+                raise ValueError("Invalid centroid")
+    return result,counts
+
+def bounded_transform(const float[:,::1] offset,const float[:,::1] coefficients):
+    """Conservative bound on the packed parameters of a validated transform."""
+    shape(offset)
+    shape(coefficients)
+    if offset.shape[0]>1024 or coefficients.shape[0]>1024:
+        return False
+    return bool(valid(&offset[0,0],offset.shape[0]*offset.shape[1],1.e12)
+                and valid(&coefficients[0,0],coefficients.shape[0]*coefficients.shape[1],1.e12))

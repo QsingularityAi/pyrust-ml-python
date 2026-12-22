@@ -5,12 +5,17 @@ from ._base import ClassifierMixin, Model, RegressorMixin, positive, target
 from .backend import dispatch
 
 
+def _checked_centers(x, ids, k):
+    _native.check(x)
+    return _native.centers(x, ids, k)
+
+
 class NearestCentroid(ClassifierMixin, Model):
     def fit(self, X, y):
-        x = self._input(X, fit=True)
+        x = self._input(X, fit=True, check=False)
         ids = self._encode(y, len(x))
         self.centroids_, _ = dispatch(
-            self, True, "centers", x.size, _native.centers, x, ids, len(self.classes_)
+            self, True, "centers", x.size, _checked_centers, x, ids, len(self.classes_)
         )
         return self
 

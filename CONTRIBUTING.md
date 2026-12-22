@@ -77,7 +77,7 @@ in measured time separately from changes in wins against scikit-learn.
 
 To regenerate the [Metal release comparison](benchmarks/METAL.md), run
 `python benchmarks/compare_releases.py` after the benchmark in a clone
-that contains the v0.2.1 tag. The script pairs rows by estimator and
+that contains the v0.2.2 tag. The script pairs rows by estimator and
 dimensions, then compares each release to its own scikit-learn timings.
 
 Run `python benchmarks/dispatch.py` for a separate latency diagnostic.
@@ -101,9 +101,9 @@ Test fixed feature widths and generic tails, concurrent submissions,
 noncontiguous views and NumPy interoperability in `tests/test_array.py`.
 See [array benchmarks](benchmarks/ARRAY.md) for reproduction commands.
 
-## Reproduce the v0.2.2 diagnostics
+## Reproduce the v0.2.3 diagnostics
 
-Use a checkout with the v0.2.1 tag and the installed release wheel on an
+Use a checkout with the v0.2.2 tag and the installed release wheel on an
 Apple Silicon Mac with an available Metal device. Run the timing suites
 one at a time. The paired benchmark is the primary comparison. The extra
 runs measure repeated calls and the effect of reusing one input allocation.
@@ -124,6 +124,31 @@ preloaded input or an amortized batch as a synchronous single-call win.
 The [pipeline report](benchmarks/ARRAY.md) describes its separate v0.1.3
 baseline and reproduction steps.
 
-The [regression report](benchmarks/REGRESSIONS.md) needs both v0.2.0
-and v0.2.1 tags. A change in the paired winner and a change in the
+The [regression report](benchmarks/REGRESSIONS.md) needs both v0.2.1
+and v0.2.2 tags. A change in the paired winner and a change in the
 median latency of repeated calls measure different aspects of performance.
+
+## Cross-version output checks
+
+Run [holdout.py](benchmarks/holdout.py) twice in the same Python environment
+with the same scikit-learn and NumPy versions. The examples below use
+the test dependencies and a clean shell without a custom PYTHONPATH.
+Both installs require access to the Metal device.
+
+```sh
+work=$(mktemp -d)
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.2/install.txt
+python benchmarks/holdout.py "$work/previous.npz"
+python -m pip install -r install.txt
+python benchmarks/holdout.py "$work/previous.npz"
+```
+
+The first run creates a reference file. The second regenerates
+[holdout.json](benchmarks/holdout.json). The script uses Iris, Wine and
+Digits from scikit-learn with a fixed stratified 25% test split. It
+computes standardization parameters on training rows. For each dataset,
+it compares binary and multiclass predictions from four classifiers, and
+checks KMeans centers, training labels, test labels, inertia and iteration
+count. PCA projections allow a small floating-point tolerance. The report
+also records whether each result matched exactly. These checks are
+independent of the 68 timing comparisons.

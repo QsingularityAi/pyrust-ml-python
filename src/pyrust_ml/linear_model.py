@@ -3,6 +3,7 @@ import numpy as np
 from . import _native
 from ._base import (
     ClassifierMixin,
+    decode_labels,
     Model,
     RegressorMixin,
     positive,
@@ -171,7 +172,7 @@ class _LinearClassifier(ClassifierMixin, Model):
                 self.coef_[0],
                 self.intercept_[0],
             )
-            return self.classes_[ids]
+            return decode_labels(self.classes_, ids)
         z = self.decision_function(X)
         return self.classes_[(z > 0).astype(int) if z.ndim == 1 else z.argmax(axis=1)]
 

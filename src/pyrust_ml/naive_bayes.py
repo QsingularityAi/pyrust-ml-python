@@ -1,7 +1,7 @@
 import numpy as np
 
 from . import _native
-from ._base import ClassifierMixin, Model, probabilities
+from ._base import ClassifierMixin, Model, probabilities, decode_labels
 from .backend import dispatch
 
 
@@ -31,18 +31,17 @@ class GaussianNB(ClassifierMixin, Model):
 
     def predict(self, X):
         x = self._input(X)
-        return self.classes_[
-            dispatch(
-                self,
-                False,
-                "bayes",
-                x.size * len(self.classes_),
-                _native.bayes,
-                x,
-                self._p,
-                len(self.classes_),
-            )
-        ]
+        ids = dispatch(
+            self,
+            False,
+            "bayes",
+            x.size * len(self.classes_),
+            _native.bayes,
+            x,
+            self._p,
+            len(self.classes_),
+        )
+        return decode_labels(self.classes_, ids)
 
     def predict_proba(self, X):
         x = self._input(X)

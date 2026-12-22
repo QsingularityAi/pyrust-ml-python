@@ -1,0 +1,347 @@
+{
+  "previous": "0.2.2",
+  "current": "0.2.3",
+  "numpy": "2.5.5",
+  "sklearn": "1.10.0",
+  "results": [
+    {
+      "case": "iris/NearestCentroid/binary",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "iris/NearestCentroid/multiclass",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 0.9210526315789473
+    },
+    {
+      "case": "iris/GaussianNB/binary",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "iris/GaussianNB/multiclass",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 0.9736842105263158
+    },
+    {
+      "case": "iris/LogisticRegression/binary",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "iris/LogisticRegression/multiclass",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 0.9736842105263158
+    },
+    {
+      "case": "iris/LinearSVC/binary",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "iris/LinearSVC/multiclass",
+      "shape": [
+        38
+      ],
+      "matching": true,
+      "accuracy_both": 0.9736842105263158
+    },
+    {
+      "case": "iris/KMeans/labels",
+      "shape": [
+        38
+      ],
+      "matching": true
+    },
+    {
+      "case": "iris/KMeans/train",
+      "shape": [
+        112
+      ],
+      "matching": true
+    },
+    {
+      "case": "iris/KMeans/centers",
+      "shape": [
+        3,
+        4
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "iris/KMeans/inertia",
+      "shape": [],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "iris/KMeans/iterations",
+      "shape": [],
+      "matching": true
+    },
+    {
+      "case": "iris/PCA/4",
+      "shape": [
+        38,
+        2
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "wine/NearestCentroid/binary",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 0.9333333333333333
+    },
+    {
+      "case": "wine/NearestCentroid/multiclass",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 0.9777777777777777
+    },
+    {
+      "case": "wine/GaussianNB/binary",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 0.9777777777777777
+    },
+    {
+      "case": "wine/GaussianNB/multiclass",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 0.9777777777777777
+    },
+    {
+      "case": "wine/LogisticRegression/binary",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "wine/LogisticRegression/multiclass",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "wine/LinearSVC/binary",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "wine/LinearSVC/multiclass",
+      "shape": [
+        45
+      ],
+      "matching": true,
+      "accuracy_both": 1.0
+    },
+    {
+      "case": "wine/KMeans/labels",
+      "shape": [
+        45
+      ],
+      "matching": true
+    },
+    {
+      "case": "wine/KMeans/train",
+      "shape": [
+        133
+      ],
+      "matching": true
+    },
+    {
+      "case": "wine/KMeans/centers",
+      "shape": [
+        3,
+        13
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "wine/KMeans/inertia",
+      "shape": [],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "wine/KMeans/iterations",
+      "shape": [],
+      "matching": true
+    },
+    {
+      "case": "wine/PCA/13",
+      "shape": [
+        45,
+        2
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "digits/NearestCentroid/binary",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.9733333333333334
+    },
+    {
+      "case": "digits/NearestCentroid/multiclass",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.9022222222222223
+    },
+    {
+      "case": "digits/GaussianNB/binary",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.98
+    },
+    {
+      "case": "digits/GaussianNB/multiclass",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.8022222222222222
+    },
+    {
+      "case": "digits/LogisticRegression/binary",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.9977777777777778
+    },
+    {
+      "case": "digits/LogisticRegression/multiclass",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.9755555555555555
+    },
+    {
+      "case": "digits/LinearSVC/binary",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.9955555555555555
+    },
+    {
+      "case": "digits/LinearSVC/multiclass",
+      "shape": [
+        450
+      ],
+      "matching": true,
+      "accuracy_both": 0.9555555555555556
+    },
+    {
+      "case": "digits/KMeans/labels",
+      "shape": [
+        450
+      ],
+      "matching": true
+    },
+    {
+      "case": "digits/KMeans/train",
+      "shape": [
+        1347
+      ],
+      "matching": true
+    },
+    {
+      "case": "digits/KMeans/centers",
+      "shape": [
+        10,
+        64
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "digits/KMeans/inertia",
+      "shape": [],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "digits/KMeans/iterations",
+      "shape": [],
+      "matching": true
+    },
+    {
+      "case": "digits/PCA/8",
+      "shape": [
+        450,
+        2
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "digits/PCA/16",
+      "shape": [
+        450,
+        2
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    },
+    {
+      "case": "digits/PCA/64",
+      "shape": [
+        450,
+        2
+      ],
+      "matching": true,
+      "max_abs_difference": 0.0
+    }
+  ]
+}

@@ -114,6 +114,18 @@ class Model(BaseEstimator):
         return ids.astype(np.uint32)
 
 
+def decode_labels(classes, ids):
+    """Avoid a gather and platform-sized indices for binary indicator labels."""
+    if (
+        len(classes) == 2
+        and classes.dtype.kind in "biu"
+        and classes[0] == 0
+        and classes[1] == 1
+    ):
+        return ids.astype(classes.dtype, copy=False)
+    return classes[ids]
+
+
 def probabilities(scores):
     z = np.exp(scores - scores.max(axis=1, keepdims=True))
     return z / z.sum(axis=1, keepdims=True)

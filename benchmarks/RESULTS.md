@@ -1,8 +1,8 @@
 # Tabular benchmark
 
-platform macOS-27.4-arm64-arm-64bit-Mach-O · cpu Apple M4 Pro · python 3.13.12 · numpy 2.5.5 · sklearn 1.10.0 · pyrust 0.2.2
+platform macOS-27.4-arm64-arm-64bit-Mach-O · cpu Apple M4 Pro · python 3.13.12 · numpy 2.5.5 · sklearn 1.10.0 · pyrust 0.2.3
 
-Forced Metal was faster than scikit-learn in 30/36 fits and 18/32 predictions or transforms in this run.
+Forced Metal was faster than scikit-learn in 29/36 fits and 18/32 predictions or transforms in this run.
 
 Times are milliseconds, with PyRust ML auto first and scikit-learn second. Speedup divides scikit-learn time by PyRust ML time. Scores use the same order. Higher scores are better except for maximum absolute error, where zero is best.
 
@@ -12,7 +12,7 @@ One synthetic workload per size cannot predict performance on your table. Target
 |---|---:|---:|---:|
 | Auto | 36/36 | 32/32 | 0 |
 | CPU | 36/36 | 32/32 | 0 |
-| Metal | 30/36 | 18/32 | 9.537e-07 |
+| Metal | 29/36 | 18/32 | 9.537e-07 |
 
 Auto used Metal for 11 of the 68 operations. See the backend tables below for each selection.
 
@@ -22,24 +22,24 @@ Auto was faster in 18/18 fits and 16/16 inference calls.
 
 | Model | Train / test rows | Features | Fit ms | Speedup | Inference ms | Speedup | Metric | Scores |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
-| LinearRegression | 1024 / 512 | 8 | 0.043416 / 0.27471 | 6.327× | 0.003209 / 0.03825 | 11.920× | R2 | 1 / 1 |
-| LogisticRegression | 1024 / 512 | 8 | 0.42658 / 0.90217 | 2.115× | 0.004875 / 0.06275 | 12.872× | accuracy | 0.9882812 / 0.9882812 |
-| LinearSVC | 1024 / 512 | 8 | 0.30042 / 0.46208 | 1.538× | 0.005291 / 0.062625 | 11.836× | accuracy | 0.9921875 / 0.9921875 |
-| GaussianNB | 1024 / 512 | 8 | 0.025834 / 0.30008 | 11.616× | 0.005125 / 0.067834 | 13.236× | accuracy | 0.9140625 / 0.9140625 |
-| KNeighborsClassifier | 1024 / 512 | 8 | 0.00725 / 0.3145 | 43.379× | 0.38296 / 1.0823 | 2.826× | accuracy | 0.8164062 / 0.8164062 |
-| KNeighborsRegressor | 1024 / 512 | 8 | 0.005917 / 0.22854 | 38.624× | 0.33933 / 0.85013 | 2.505× | R2 | 0.7480872 / 0.7480872 |
-| NearestCentroid | 1024 / 512 | 8 | 0.016584 / 0.37221 | 22.444× | 0.007416 / 0.34083 | 45.959× | accuracy | 0.9023438 / 0.9023438 |
-| DecisionTreeClassifier | 1024 / 512 | 8 | 0.61971 / 2.0741 | 3.347× | 0.021708 / 0.072458 | 3.338× | accuracy | 0.9238281 / 0.9199219 |
-| DecisionTreeRegressor | 1024 / 512 | 8 | 1.5149 / 2.1811 | 1.440× | 0.019917 / 0.068458 | 3.437× | R2 | 0.9391262 / 0.9377215 |
-| GradientBoostingClassifier | 1024 / 512 | 8 | 2.5659 / 22.294 | 8.689× | 0.070583 / 0.21779 | 3.086× | accuracy | 0.921875 / 0.9199219 |
-| GradientBoostingRegressor | 1024 / 512 | 8 | 2.2553 / 19.552 | 8.669× | 0.060333 / 0.18604 | 3.084× | R2 | 0.9041527 / 0.9073031 |
-| RandomForestClassifier | 1024 / 512 | 8 | 7.6532 / 9.6197 | 1.257× | 0.39583 / 0.59146 | 1.494× | accuracy | 0.9335938 / 0.9394531 |
-| RandomForestRegressor | 1024 / 512 | 8 | 18.831 / 20.288 | 1.077× | 0.19221 / 0.75971 | 3.953× | R2 | 0.972953 / 0.9754806 |
-| PCA | 1024 / 512 | 8 | 0.032583 / 0.14483 | 4.445× | 0.004875 / 0.047208 | 9.684× | max abs error vs reference | 1.430511e-06 / 0 |
-| StandardScaler | 1024 / 512 | 8 | 0.012292 / 0.1925 | 15.661× | 0.003583 / 0.049833 | 13.908× | max abs error vs reference | 2.384186e-07 / 0 |
-| DBSCAN | 512 / 0 | 6 | 0.15488 / 0.86117 | 5.560× | — | — | adjusted Rand index | 1 / 1 |
-| AgglomerativeClustering | 512 / 0 | 6 | 0.34263 / 0.84133 | 2.456× | — | — | adjusted Rand index | 1 / 1 |
-| KMeans | 1024 / 512 | 8 | 0.061084 / 0.58242 | 9.535× | 0.010708 / 0.18642 | 17.409× | adjusted Rand index | 1 / 1 |
+| LinearRegression | 1024 / 512 | 8 | 0.043291 / 0.30808 | 7.117× | 0.00325 / 0.041833 | 12.872× | R2 | 1 / 1 |
+| LogisticRegression | 1024 / 512 | 8 | 0.33658 / 0.897 | 2.665× | 0.004875 / 0.064 | 13.128× | accuracy | 0.9882812 / 0.9882812 |
+| LinearSVC | 1024 / 512 | 8 | 0.23908 / 0.48462 | 2.027× | 0.005333 / 0.063834 | 11.970× | accuracy | 0.9921875 / 0.9921875 |
+| GaussianNB | 1024 / 512 | 8 | 0.026792 / 0.29954 | 11.180× | 0.004917 / 0.066542 | 13.533× | accuracy | 0.9140625 / 0.9140625 |
+| KNeighborsClassifier | 1024 / 512 | 8 | 0.007292 / 0.3235 | 44.364× | 0.42029 / 1.146 | 2.727× | accuracy | 0.8164062 / 0.8164062 |
+| KNeighborsRegressor | 1024 / 512 | 8 | 0.00575 / 0.25517 | 44.377× | 0.29321 / 0.93233 | 3.180× | R2 | 0.7480872 / 0.7480872 |
+| NearestCentroid | 1024 / 512 | 8 | 0.015 / 0.31817 | 21.211× | 0.006334 / 0.39329 | 62.092× | accuracy | 0.9023438 / 0.9023438 |
+| DecisionTreeClassifier | 1024 / 512 | 8 | 0.69458 / 2.1209 | 3.053× | 0.027042 / 0.070625 | 2.612× | accuracy | 0.9238281 / 0.9199219 |
+| DecisionTreeRegressor | 1024 / 512 | 8 | 1.6404 / 2.2643 | 1.380× | 0.024125 / 0.072459 | 3.003× | R2 | 0.9391262 / 0.9377215 |
+| GradientBoostingClassifier | 1024 / 512 | 8 | 2.4771 / 22.693 | 9.161× | 0.074625 / 0.23287 | 3.121× | accuracy | 0.921875 / 0.9199219 |
+| GradientBoostingRegressor | 1024 / 512 | 8 | 2.313 / 20.494 | 8.860× | 0.063667 / 0.20054 | 3.150× | R2 | 0.9041527 / 0.9073031 |
+| RandomForestClassifier | 1024 / 512 | 8 | 7.9388 / 10.211 | 1.286× | 0.40592 / 0.63046 | 1.553× | accuracy | 0.9335938 / 0.9394531 |
+| RandomForestRegressor | 1024 / 512 | 8 | 19.037 / 20.628 | 1.084× | 0.19546 / 0.75696 | 3.873× | R2 | 0.972953 / 0.9754806 |
+| PCA | 1024 / 512 | 8 | 0.048041 / 0.1815 | 3.778× | 0.006625 / 0.043667 | 6.591× | max abs error vs reference | 1.430511e-06 / 0 |
+| StandardScaler | 1024 / 512 | 8 | 0.014708 / 0.21792 | 14.816× | 0.004333 / 0.049916 | 11.520× | max abs error vs reference | 2.384186e-07 / 0 |
+| DBSCAN | 512 / 0 | 6 | 0.17179 / 0.88075 | 5.127× | — | — | adjusted Rand index | 1 / 1 |
+| AgglomerativeClustering | 512 / 0 | 6 | 0.35671 / 0.827 | 2.318× | — | — | adjusted Rand index | 1 / 1 |
+| KMeans | 1024 / 512 | 8 | 0.052291 / 0.65996 | 12.621× | 0.0085 / 0.13396 | 15.760× | adjusted Rand index | 1 / 1 |
 
 ## Large
 
@@ -47,78 +47,78 @@ Auto was faster in 18/18 fits and 16/16 inference calls.
 
 | Model | Train / test rows | Features | Fit ms | Speedup | Inference ms | Speedup | Metric | Scores |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
-| LinearRegression | 65536 / 16384 | 16 | 0.60537 / 8.3299 | 13.760× | 0.041333 / 0.11117 | 2.690× | R2 | 1 / 1 |
-| LogisticRegression | 65536 / 16384 | 16 | 11.466 / 18.219 | 1.589× | 0.091084 / 0.17554 | 1.927× | accuracy | 0.9987793 / 0.9988403 |
-| LinearSVC | 65536 / 16384 | 16 | 5.2326 / 29.132 | 5.567× | 0.06825 / 0.39646 | 5.809× | accuracy | 0.9989014 / 0.9989014 |
-| GaussianNB | 65536 / 16384 | 16 | 0.75904 / 4.1804 | 5.507× | 0.22271 / 0.89021 | 3.997× | accuracy | 0.9330444 / 0.9330444 |
-| KNeighborsClassifier | 16384 / 2048 | 16 | 0.073 / 0.49092 | 6.725× | 6.7987 / 11.604 | 1.707× | accuracy | 0.8432617 / 0.8432617 |
-| KNeighborsRegressor | 16384 / 2048 | 16 | 0.093125 / 0.15821 | 1.699× | 7.6621 / 10.645 | 1.389× | R2 | 0.7608911 / 0.7608911 |
-| NearestCentroid | 65536 / 16384 | 16 | 0.35637 / 6.684 | 18.756× | 0.11433 / 0.78096 | 6.831× | accuracy | 0.9919434 / 0.9919434 |
-| DecisionTreeClassifier | 65536 / 16384 | 16 | 20.466 / 429.36 | 20.979× | 0.28987 / 0.80083 | 2.763× | accuracy | 0.9711914 / 0.9688721 |
-| DecisionTreeRegressor | 65536 / 16384 | 16 | 21.631 / 397.9 | 18.395× | 0.16479 / 0.99071 | 6.012× | R2 | 0.9673468 / 0.9667228 |
-| GradientBoostingClassifier | 65536 / 16384 | 16 | 113.36 / 3691.8 | 32.568× | 0.99662 / 3.9421 | 3.955× | accuracy | 0.9321289 / 0.9319458 |
-| GradientBoostingRegressor | 65536 / 16384 | 16 | 107.75 / 3701.6 | 34.355× | 1.1062 / 3.634 | 3.285× | R2 | 0.9072677 / 0.9073964 |
-| RandomForestClassifier | 65536 / 16384 | 16 | 146.09 / 1130.9 | 7.741× | 1.3773 / 9.7644 | 7.090× | accuracy | 0.9567261 / 0.9573364 |
-| RandomForestRegressor | 65536 / 16384 | 16 | 307.85 / 3814.6 | 12.391× | 1.0272 / 13.359 | 13.005× | R2 | 0.9841271 / 0.9843334 |
-| PCA | 65536 / 16384 | 16 | 0.34275 / 0.70237 | 2.049× | 0.052208 / 0.15592 | 2.986× | max abs error vs reference | 2.861023e-06 / 0 |
-| StandardScaler | 65536 / 16384 | 16 | 0.4975 / 3.6037 | 7.244× | 0.083667 / 0.20529 | 2.454× | max abs error vs reference | 4.768372e-07 / 0 |
-| DBSCAN | 8192 / 0 | 6 | 13.705 / 70.533 | 5.147× | — | — | adjusted Rand index | 1 / 1 |
-| AgglomerativeClustering | 8192 / 0 | 6 | 73.062 / 115.94 | 1.587× | — | — | adjusted Rand index | 1 / 1 |
-| KMeans | 65536 / 16384 | 16 | 0.99604 / 4.1407 | 4.157× | 0.13383 / 0.39892 | 2.981× | adjusted Rand index | 1 / 1 |
+| LinearRegression | 65536 / 16384 | 16 | 0.65325 / 8.4645 | 12.958× | 0.039208 / 0.14988 | 3.823× | R2 | 1 / 1 |
+| LogisticRegression | 65536 / 16384 | 16 | 11.417 / 19.77 | 1.732× | 0.057208 / 0.21763 | 3.804× | accuracy | 0.9987793 / 0.9988403 |
+| LinearSVC | 65536 / 16384 | 16 | 5.4312 / 32.422 | 5.970× | 0.0825 / 0.44675 | 5.415× | accuracy | 0.9989014 / 0.9989014 |
+| GaussianNB | 65536 / 16384 | 16 | 0.81763 / 4.4227 | 5.409× | 0.20058 / 0.93429 | 4.658× | accuracy | 0.9330444 / 0.9330444 |
+| KNeighborsClassifier | 16384 / 2048 | 16 | 0.098292 / 0.62017 | 6.309× | 7.8911 / 11.816 | 1.497× | accuracy | 0.8432617 / 0.8432617 |
+| KNeighborsRegressor | 16384 / 2048 | 16 | 0.10938 / 0.24888 | 2.275× | 9.8817 / 10.712 | 1.084× | R2 | 0.7608911 / 0.7608911 |
+| NearestCentroid | 65536 / 16384 | 16 | 0.33487 / 6.9975 | 20.896× | 0.11521 / 0.93525 | 8.118× | accuracy | 0.9919434 / 0.9919434 |
+| DecisionTreeClassifier | 65536 / 16384 | 16 | 22.413 / 435.94 | 19.451× | 0.29042 / 0.83958 | 2.891× | accuracy | 0.9711914 / 0.9688721 |
+| DecisionTreeRegressor | 65536 / 16384 | 16 | 22.042 / 414.52 | 18.806× | 0.23717 / 1.0668 | 4.498× | R2 | 0.9673468 / 0.9667228 |
+| GradientBoostingClassifier | 65536 / 16384 | 16 | 120.56 / 3794.7 | 31.475× | 1.1823 / 3.9883 | 3.373× | accuracy | 0.9321289 / 0.9319458 |
+| GradientBoostingRegressor | 65536 / 16384 | 16 | 113.35 / 3825.9 | 33.754× | 1.2232 / 3.7619 | 3.076× | R2 | 0.9072677 / 0.9073964 |
+| RandomForestClassifier | 65536 / 16384 | 16 | 155.23 / 1165 | 7.505× | 1.1697 / 10.565 | 9.033× | accuracy | 0.9567261 / 0.9573364 |
+| RandomForestRegressor | 65536 / 16384 | 16 | 315.72 / 3863.6 | 12.237× | 1.0605 / 13.872 | 13.081× | R2 | 0.9841271 / 0.9843334 |
+| PCA | 65536 / 16384 | 16 | 0.42212 / 0.699 | 1.656× | 0.047458 / 0.16496 | 3.476× | max abs error vs reference | 2.861023e-06 / 0 |
+| StandardScaler | 65536 / 16384 | 16 | 0.50846 / 3.9285 | 7.726× | 0.073458 / 0.25467 | 3.467× | max abs error vs reference | 4.768372e-07 / 0 |
+| DBSCAN | 8192 / 0 | 6 | 14.259 / 70.45 | 4.941× | — | — | adjusted Rand index | 1 / 1 |
+| AgglomerativeClustering | 8192 / 0 | 6 | 74.267 / 120.18 | 1.618× | — | — | adjusted Rand index | 1 / 1 |
+| KMeans | 65536 / 16384 | 16 | 0.957 / 4.0792 | 4.262× | 0.13871 / 0.39771 | 2.867× | adjusted Rand index | 1 / 1 |
 
 ## Small backend comparison
 
-Metal was faster than scikit-learn in 14/18 fits and 6/16 inference calls.
+Metal was faster than scikit-learn in 14/18 fits and 5/16 inference calls.
 
 Each time pair lists CPU then Metal in milliseconds. Speedup is scikit-learn time divided by forced Metal time. Values below 1 indicate a slower Metal call. The final column compares forced Metal with CPU on the same output elements.
 
 | Model | Auto fit / inference | Fit ms | Metal speedup | Inference ms | Metal speedup | Max absolute difference |
 |---|---|---:|---:|---:|---:|---:|
-| LinearRegression | cpu / cpu | 0.055334 / 0.19683 | 1.396× | 0.003 / 0.1385 | 0.276× | 2.753e-14 |
-| LogisticRegression | cpu / cpu | 0.40171 / 0.59933 | 1.505× | 0.005083 / 0.14838 | 0.423× | 0 |
-| LinearSVC | cpu / cpu | 0.27525 / 0.45167 | 1.023× | 0.005 / 0.14904 | 0.420× | 0 |
-| GaussianNB | cpu / cpu | 0.024625 / 0.18887 | 1.589× | 0.005042 / 0.22612 | 0.300× | 0 |
-| KNeighborsClassifier | cpu / cpu | 0.0085 / 0.43333 | 0.726× | 0.40858 / 0.79917 | 1.354× | 0 |
-| KNeighborsRegressor | cpu / cpu | 0.00675 / 0.14025 | 1.630× | 0.30212 / 0.70883 | 1.199× | 0 |
-| NearestCentroid | cpu / cpu | 0.015334 / 0.46308 | 0.804× | 0.007083 / 0.14383 | 2.370× | 0 |
-| DecisionTreeClassifier | cpu / cpu | 0.61254 / 1.0146 | 2.044× | 0.020959 / 0.15067 | 0.481× | 0 |
-| DecisionTreeRegressor | cpu / cpu | 1.5207 / 1.9171 | 1.138× | 0.019584 / 0.15321 | 0.447× | 0 |
-| GradientBoostingClassifier | cpu / cpu | 2.7281 / 3.0251 | 7.370× | 0.072625 / 0.47463 | 0.459× | 0 |
-| GradientBoostingRegressor | cpu / cpu | 2.3469 / 2.7868 | 7.016× | 0.066666 / 0.46987 | 0.396× | 0 |
-| RandomForestClassifier | cpu / cpu | 7.7444 / 7.7943 | 1.234× | 0.40575 / 0.51692 | 1.144× | 0 |
-| RandomForestRegressor | cpu / cpu | 19.457 / 19.745 | 1.028× | 0.20821 / 0.61487 | 1.236× | 0 |
-| PCA | cpu / cpu | 0.031084 / 0.18646 | 0.777× | 0.004875 / 0.14817 | 0.319× | 9.537e-07 |
-| StandardScaler | cpu / cpu | 0.013917 / 0.15879 | 1.212× | 0.004291 / 0.11954 | 0.417× | 0 |
-| DBSCAN | cpu / — | 0.15921 / 0.51296 | 1.679× | — | — | 0 |
-| AgglomerativeClustering | cpu / — | 0.34758 / 0.71808 | 1.172× | — | — | 0 |
-| KMeans | cpu / cpu | 0.081583 / 0.65771 | 0.886× | 0.012292 / 0.10954 | 1.702× | 0 |
+| LinearRegression | cpu / cpu | 0.055208 / 0.50479 | 0.610× | 0.003 / 0.42671 | 0.098× | 2.753e-14 |
+| LogisticRegression | cpu / cpu | 0.33367 / 0.91679 | 0.978× | 0.005083 / 0.45158 | 0.142× | 0 |
+| LinearSVC | cpu / cpu | 0.21708 / 0.45404 | 1.067× | 0.005667 / 0.15533 | 0.411× | 0 |
+| GaussianNB | cpu / cpu | 0.025125 / 0.20312 | 1.475× | 0.004541 / 0.17875 | 0.372× | 0 |
+| KNeighborsClassifier | cpu / cpu | 0.009167 / 0.45042 | 0.718× | 0.40867 / 0.79692 | 1.438× | 0 |
+| KNeighborsRegressor | cpu / cpu | 0.008708 / 0.13637 | 1.871× | 0.27308 / 0.71742 | 1.300× | 0 |
+| NearestCentroid | cpu / cpu | 0.023375 / 0.16054 | 1.982× | 0.008625 / 0.13221 | 2.975× | 0 |
+| DecisionTreeClassifier | cpu / cpu | 0.75083 / 1.195 | 1.775× | 0.028042 / 0.16896 | 0.418× | 0 |
+| DecisionTreeRegressor | cpu / cpu | 1.5288 / 1.982 | 1.142× | 0.020833 / 0.16612 | 0.436× | 0 |
+| GradientBoostingClassifier | cpu / cpu | 2.701 / 3.0243 | 7.504× | 0.074208 / 0.47758 | 0.488× | 0 |
+| GradientBoostingRegressor | cpu / cpu | 2.4229 / 2.85 | 7.191× | 0.063417 / 0.48154 | 0.416× | 0 |
+| RandomForestClassifier | cpu / cpu | 8.2654 / 8.393 | 1.217× | 0.42037 / 0.59971 | 1.051× | 0 |
+| RandomForestRegressor | cpu / cpu | 19.754 / 20.281 | 1.017× | 0.20913 / 0.62179 | 1.217× | 0 |
+| PCA | cpu / cpu | 0.034917 / 0.52021 | 0.349× | 0.004541 / 0.63917 | 0.068× | 9.537e-07 |
+| StandardScaler | cpu / cpu | 0.01275 / 0.16379 | 1.330× | 0.004042 / 0.1525 | 0.327× | 0 |
+| DBSCAN | cpu / — | 0.15837 / 0.53287 | 1.653× | — | — | 0 |
+| AgglomerativeClustering | cpu / — | 0.3295 / 0.69379 | 1.192× | — | — | 0 |
+| KMeans | cpu / cpu | 0.085291 / 0.46887 | 1.408× | 0.009959 / 0.14267 | 0.939× | 0 |
 
 ## Large backend comparison
 
-Metal was faster than scikit-learn in 16/18 fits and 12/16 inference calls.
+Metal was faster than scikit-learn in 15/18 fits and 13/16 inference calls.
 
 Each time pair lists CPU then Metal in milliseconds. Speedup is scikit-learn time divided by forced Metal time. Values below 1 indicate a slower Metal call. The final column compares forced Metal with CPU on the same output elements.
 
 | Model | Auto fit / inference | Fit ms | Metal speedup | Inference ms | Metal speedup | Max absolute difference |
 |---|---|---:|---:|---:|---:|---:|
-| LinearRegression | cpu / cpu | 0.62787 / 1.2184 | 6.837× | 0.038625 / 0.46171 | 0.241× | 6.395e-14 |
-| LogisticRegression | cpu / cpu | 14.066 / 14.94 | 1.219× | 0.057083 / 0.22396 | 0.784× | 0 |
-| LinearSVC | cpu / cpu | 5.5418 / 8.7327 | 3.336× | 0.094916 / 0.24058 | 1.648× | 0 |
-| GaussianNB | cpu / cpu | 0.82812 / 1.0537 | 3.967× | 0.17979 / 0.24621 | 3.616× | 0 |
-| KNeighborsClassifier | cpu / metal | 0.0955 / 0.62175 | 0.790× | 7.1455 / 6.2713 | 1.850× | 0 |
-| KNeighborsRegressor | cpu / metal | 0.0405 / 0.6305 | 0.251× | 6.3438 / 7.2009 | 1.478× | 0 |
-| NearestCentroid | cpu / cpu | 0.29487 / 1.0685 | 6.256× | 0.12079 / 0.52404 | 1.490× | 0 |
-| DecisionTreeClassifier | metal / cpu | 32.398 / 21.429 | 20.037× | 0.26583 / 0.68512 | 1.169× | 0 |
-| DecisionTreeRegressor | metal / cpu | 31.011 / 21.826 | 18.231× | 0.16712 / 0.60571 | 1.636× | 0 |
-| GradientBoostingClassifier | metal / cpu | 129.53 / 114.92 | 32.126× | 1.0337 / 1.2415 | 3.175× | 0 |
-| GradientBoostingRegressor | metal / cpu | 119.38 / 107.66 | 34.381× | 1.0398 / 1.0987 | 3.307× | 0 |
-| RandomForestClassifier | metal / metal | 153.6 / 147.28 | 7.679× | 3.851 / 1.4448 | 6.758× | 0 |
-| RandomForestRegressor | metal / metal | 318.36 / 310.23 | 12.296× | 1.9486 / 1.1647 | 11.470× | 0 |
-| PCA | cpu / cpu | 0.29912 / 0.59067 | 1.189× | 0.058875 / 0.16579 | 0.940× | 9.537e-07 |
-| StandardScaler | cpu / cpu | 0.48942 / 0.65463 | 5.505× | 0.10204 / 0.21363 | 0.961× | 0 |
-| DBSCAN | metal / — | 20.373 / 18.502 | 3.812× | — | — | 0 |
-| AgglomerativeClustering | cpu / — | 72.61 / 84.158 | 1.378× | — | — | 0 |
-| KMeans | cpu / cpu | 1.0247 / 2.3286 | 1.778× | 0.14071 / 0.19996 | 1.995× | 0 |
+| LinearRegression | cpu / cpu | 0.61725 / 1.2461 | 6.793× | 0.044041 / 0.18592 | 0.806× | 6.395e-14 |
+| LogisticRegression | cpu / cpu | 12.42 / 13.904 | 1.422× | 0.084917 / 0.21417 | 1.016× | 0 |
+| LinearSVC | cpu / cpu | 5.3154 / 10.175 | 3.187× | 0.201 / 0.2085 | 2.143× | 0 |
+| GaussianNB | cpu / cpu | 0.87458 / 0.86008 | 5.142× | 0.15338 / 0.22167 | 4.215× | 0 |
+| KNeighborsClassifier | cpu / metal | 0.086917 / 0.65904 | 0.941× | 7.0025 / 7.5195 | 1.571× | 0 |
+| KNeighborsRegressor | cpu / metal | 0.055458 / 0.67896 | 0.367× | 8.494 / 7.8741 | 1.360× | 0 |
+| NearestCentroid | cpu / cpu | 0.29225 / 0.71154 | 9.834× | 0.12508 / 0.18033 | 5.186× | 0 |
+| DecisionTreeClassifier | metal / cpu | 31.168 / 21.896 | 19.909× | 0.29075 / 0.71496 | 1.174× | 0 |
+| DecisionTreeRegressor | metal / cpu | 32.216 / 23.157 | 17.900× | 0.18667 / 0.68808 | 1.550× | 0 |
+| GradientBoostingClassifier | metal / cpu | 132.11 / 125.12 | 30.327× | 0.98971 / 1.0046 | 3.970× | 0 |
+| GradientBoostingRegressor | metal / cpu | 125.86 / 114.1 | 33.530× | 1.0747 / 1.025 | 3.670× | 0 |
+| RandomForestClassifier | metal / metal | 165.08 / 157.07 | 7.417× | 3.8464 / 1.4675 | 7.199× | 0 |
+| RandomForestRegressor | metal / metal | 324.11 / 320.77 | 12.045× | 2.0466 / 1.2725 | 10.901× | 0 |
+| PCA | cpu / cpu | 0.30242 / 0.96746 | 0.723× | 0.0575 / 0.47563 | 0.347× | 9.537e-07 |
+| StandardScaler | cpu / cpu | 0.52412 / 0.71762 | 5.474× | 0.078542 / 0.18192 | 1.400× | 0 |
+| DBSCAN | metal / — | 21.149 / 19.113 | 3.686× | — | — | 0 |
+| AgglomerativeClustering | cpu / — | 74.773 / 91.112 | 1.319× | — | — | 0 |
+| KMeans | cpu / cpu | 0.95383 / 1.5358 | 2.656× | 0.12662 / 0.46742 | 0.851× | 0 |
 
 ## Method
 

@@ -12,10 +12,10 @@ inline float squared(device const float *a,device const float *b,uint d) {
     uint j=0;
     for (; j+4<=d; j+=4) {
         float4 t=float4(a[j],a[j+1],a[j+2],a[j+3])-float4(b[j],b[j+1],b[j+2],b[j+3]);
-        s+=t*t;
+        s=fma(t,t,s);
     }
     float r=(s.x+s.y)+(s.z+s.w);
-    for (; j<d; j++) {float t=a[j]-b[j]; r+=t*t;}
+    for (; j<d; j++) {float t=a[j]-b[j]; r=fma(t,t,r);}
     return r;
 }
 // Vector loads are aligned only when the entire row is a multiple of four.
@@ -24,7 +24,7 @@ inline float vector_distance(device const float4 *a, device const float4 *b) {
     float4 total=0;
     for(uint j=0;j<WIDTH;j++){
         float4 delta=a[j]-b[j];
-        total+=delta*delta;
+        total=fma(delta,delta,total);
     }
     return (total.x+total.y)+(total.z+total.w);
 }
@@ -39,7 +39,7 @@ inline uint closest8(device const float4 *row, device const float4 *centers) {
         float4 sum=0;
         for(uint j=0;j<D;j++) {
             float4 delta=values[j]-centers[c*D+j];
-            sum+=delta*delta;
+            sum=fma(delta,delta,sum);
         }
         float distance=(sum.x+sum.y)+(sum.z+sum.w);
         if(distance<best){best=distance;id=c;}
@@ -323,16 +323,28 @@ KERNEL(cross4, uint, uint, float2) {
 
 // Reuse the centered row across both principal components without changing
 // the CPU's four-lane summation order.
-KERNEL(project_pair, float2, float, float2) {
+template<uint D>
+inline float2 project_two(device const float4 *x,device const float2 *y,
+                          device const float4 *z,uint width) {
+    uint d=D?D:width;
     float4 a=0,b=0;
-    for(uint j=0;j<p.d;j+=4) {
-        float4 row=((device const float4*)x)[(i*p.d+j)/4];
+    for(uint j=0;j<d;j+=4) {
+        float4 row=x[j/4];
         float4 v;
         for(uint t=0;t<4;t++)v[t]=diff2(row[t],y[j+t]).x;
-        a+=v*((device const float4*)z)[j/4];
-        b+=v*((device const float4*)z)[(p.d+j)/4];
+        a+=v*z[j/4];
+        b+=v*z[(d+j)/4];
     }
-    out[i]=float2((a.x+a.y)+(a.z+a.w),(b.x+b.y)+(b.z+b.w));
+    return float2((a.x+a.y)+(a.z+a.w),(b.x+b.y)+(b.z+b.w));
+}
+KERNEL(project_pair, float2, float, float2) {
+    device const float4 *row=(device const float4*)(x+i*p.d);
+    device const float4 *weights=(device const float4*)z;
+    switch(p.d) {
+        case 8: out[i]=project_two<8>(row,y,weights,p.d);break;
+        case 16: out[i]=project_two<16>(row,y,weights,p.d);break;
+        default: out[i]=project_two<0>(row,y,weights,p.d);
+    }
 }
 KERNEL(normalize4, float2, float2, float4) {
     uint j=(4*i)%p.d;
@@ -415,4 +427,18 @@ KERNEL(cross_vec, uint, uint, float2) {
         }
     }
     if(lane==0)for(uint b=0;b<4;b++)out[item*4+b]=float2(sum[b],low[b]);
+}
+
+// Pair the two classes in one pass over the IDs. The final feature slot
+// contains the integer class counts, exactly representable per block.
+KERNEL(binary_centers, uint, uint, float2) {
+    uint row=(i/(p.d+1))*p.block,j=i%(p.d+1);
+    float2 a=0,b=0;
+    for(uint r=row;r<min(row+p.block,p.n);r++) {
+        float v=j==p.d?1.f:x[r*p.d+j];
+        if(z[r]==0)a=plus2(a,float2(v,0));
+        else b=plus2(b,float2(v,0));
+    }
+    out[2*i]=a;
+    out[2*i+1]=b;
 }

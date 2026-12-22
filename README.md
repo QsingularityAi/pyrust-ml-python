@@ -7,7 +7,7 @@ Apple Silicon with NumPy, native NEON CPU kernels and optional Metal GPU
 acceleration. It needs no Node.js, browser or cloud service. Use standard CPython
 3.11–3.14 on arm64 macOS 12 or newer.
 
-[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.2.2) · [Contributing](CONTRIBUTING.md)
+[Notebook](examples/tabular.ipynb) · [Benchmarks and accuracy](benchmarks/RESULTS.md) · [Downloads](https://github.com/QsingularityAi/pyrust-ml-python/releases/tag/v0.2.3) · [Contributing](CONTRIBUTING.md)
 
 ## Install in an active Conda environment
 
@@ -17,7 +17,7 @@ The package is distributed via GitHub Releases.
 
 ```sh
 python -c "import platform; print(platform.machine())"
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.2/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.3/install.txt
 python -c "import pyrust_ml; print(pyrust_ml.__version__)"
 ```
 
@@ -25,7 +25,7 @@ In an existing notebook, use the following cell and restart the kernel
 if you already imported an older version.
 
 ```python
-%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.2/install.txt
+%pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.3/install.txt
 ```
 
 ## Start a new notebook environment
@@ -33,7 +33,7 @@ if you already imported an older version.
 ```sh
 conda create -n pyrust-ml python=3.13 pip numpy pandas jupyterlab ipykernel -y
 conda activate pyrust-ml
-python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.2/install.txt
+python -m pip install -r https://raw.githubusercontent.com/QsingularityAi/pyrust-ml-python/v0.2.3/install.txt
 python -m ipykernel install --user --name pyrust-ml --display-name "Python (PyRust ML)"
 jupyter lab
 ```
@@ -154,19 +154,28 @@ for very large inputs.
 - This release targets standard CPython on Apple Silicon. Intel, Rosetta,
   Linux, Windows, PyPy and free-threaded Python builds are unsupported.
 
-## New in v0.2.2
+## New in v0.2.3
 
-The Metal backend transposes aligned KNN inputs in four-by-four tiles
-and reuses each input row across eight KMeans centers for 8 or 16 features.
-Tree ensembles now accumulate votes from GPU leaf indices directly in
-double precision. Score conversion and validation share a NEON pass. The
-shared output pool can reuse larger idle allocations for smaller results.
-All paths still synchronize before returning NumPy predictions.
+Metal KMeans can certify stable assignments for well-separated clusters.
+After updating centers, it checks the distance from each point to its
+assigned center. When the closest centers are more than three times the
+largest radius apart, the triangle inequality rules out a label change.
+A native verification pass computes the final inertia using the same
+fused operations as Metal. Empty clusters, tiny separations and uncertain
+cases use the normal assignment pass. The iteration count includes the
+verified fixed point when another iteration would have run.
+
+NearestCentroid combines binary class sums and counts in one kernel.
+Binary classification can return indicator labels without an extra gather.
+PCA has dedicated two-component kernels for 8 and 16 input features.
+Large transforms with bounded coefficients avoid an extra result scan.
+The Newton solvers for logistic regression and linear SVM reuse widened
+rows for the same two feature widths.
 
 For repeated small requests, group rows with `plan.batch`. Each result
 preserves its input row order. This requires all requests to be available
 together. See the [resident and batch measurements](benchmarks/RESIDENT.md)
-for separate timing of the 22 cases where v0.2.1 lost to scikit-learn.
+for separate timing of the 20 cases where v0.2.2 lost to scikit-learn.
 
 ## PyRust Array
 
@@ -199,7 +208,7 @@ The runtime overlaps input checks with GPU execution for transforms,
 linear scoring, tree traversal and KNN storage. PCA, StandardScaler and tall least squares
 can compute the column means on CPU while Metal accumulates cross-products.
 The centered calculation runs when large offsets would make the correction
-unreliable. See the [per-operation changes from v0.2.1](benchmarks/METAL.md).
+unreliable. See the [per-operation changes from v0.2.2](benchmarks/METAL.md).
 
 Metal results from 4 KiB through 8 MiB can use shared storage directly.
 NumPy keeps the buffer alive even when a slice is the only remaining view.

@@ -25,7 +25,13 @@ run_path("compiler/pyrust.py")["generate"](
 ext = Extension(
     "pyrust_ml._native",
     ["src/pyrust_ml/_native.pyx", "src/pyrust_ml/kernels/bridge.m"],
-    extra_link_args=["-framework", "Metal", "-framework", "Foundation"],
+    extra_link_args=[
+        "-mmacosx-version-min=12.0",
+        "-framework",
+        "Metal",
+        "-framework",
+        "Foundation",
+    ],
     include_dirs=["build/generated", "src/pyrust_ml", "src/pyrust_ml/kernels"],
     extra_compile_args=[
         "-std=c11",
